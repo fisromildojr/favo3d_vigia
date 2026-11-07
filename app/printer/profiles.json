@@ -1,0 +1,255 @@
+{
+  "_comment": "Perfis de impressora. Para contribuir com um modelo novo, copie um parecido e ajuste. driver: flashforge (rede, TCP 8899) ou marlin (USB). usb_ids: VID:PID do chip USB, usados para sugerir a porta. after_cancel (marlin): comandos mandados uma vez depois que um cancelamento pelo Vigia terminou (arquivo fechado e impressora livre), por exemplo para a tela da impressora sair da impressão. adjust: ajustes durante a impressão que o modelo aceita (nozzle, bed, speed, flow, fan, z), com min, max e step; só entre aqui o que foi testado na máquina. calibrate (marlin): calibrações que rodam sozinhas pelo painel: leveling (G28+G29, needs_cap exige o recurso no M115), pid_nozzle e pid_bed (temperatura padrão e limites). bed_screws: parafusos da mesa para a sugestão de ajuste (posições em mm, passo da rosca e a área que a malha cobre). lan_api (flashforge): o modelo tem a API HTTP do modo Somente LAN (porta 8898, código de acesso); lan_api.adjust são os ajustes que entram quando o modo está ligado.",
+  "profiles": [
+    {
+      "id": "flashforge-ad5x",
+      "name": "Flashforge AD5X",
+      "driver": "flashforge",
+      "defaults": {
+        "port": 8899
+      },
+      "capabilities": {
+        "light": true,
+        "layers": true
+      },
+      "hint": {
+        "pt-BR": "O IP aparece na tela da impressora, em Configurações › Rede. Dica: fixe esse IP no roteador.",
+        "en": "The IP is on the printer screen, under Settings › Network. Tip: reserve that IP on your router."
+      },
+      "adjust": {
+        "nozzle": {
+          "min": 180,
+          "max": 300,
+          "step": 5
+        },
+        "bed": {
+          "min": 0,
+          "max": 110,
+          "step": 5
+        }
+      },
+      "lan_api": {
+        "adjust": {
+          "speed": {
+            "min": 50,
+            "max": 150,
+            "step": 10
+          },
+          "fan": {
+            "min": 0,
+            "max": 100,
+            "step": 10
+          },
+          "z": {
+            "min": -0.3,
+            "max": 0.3,
+            "step": 0.02
+          }
+        }
+      }
+    },
+    {
+      "id": "flashforge-adventurer-5m",
+      "name": "Flashforge Adventurer 5M / 5M Pro",
+      "driver": "flashforge",
+      "defaults": {
+        "port": 8899
+      },
+      "capabilities": {
+        "light": true,
+        "layers": true
+      },
+      "hint": {
+        "pt-BR": "O IP aparece na tela da impressora, em Configurações › Rede. Dica: fixe esse IP no roteador.",
+        "en": "The IP is on the printer screen, under Settings › Network. Tip: reserve that IP on your router."
+      },
+      "adjust": {
+        "nozzle": {
+          "min": 180,
+          "max": 280,
+          "step": 5
+        },
+        "bed": {
+          "min": 0,
+          "max": 110,
+          "step": 5
+        }
+      }
+    },
+    {
+      "id": "creality-ender-3-v3-se",
+      "name": "Creality Ender 3 V3 SE",
+      "driver": "marlin",
+      "defaults": {
+        "baudrate": 115200
+      },
+      "usb_ids": [
+        "1a86:7523"
+      ],
+      "capabilities": {
+        "light": false,
+        "layers": false
+      },
+      "hint": {
+        "pt-BR": "Ligue o cabo USB da impressora a este computador e imprima pelo cartão SD, como sempre. O Vigia acompanha a impressão, pausa e cancela; se o computador desligar, a impressão continua.",
+        "en": "Connect the printer's USB cable to this computer and print from the SD card as usual. Vigia follows the print and can pause or cancel it; if the computer goes off, the print keeps going."
+      },
+      "after_cancel": [
+        "M79 S4"
+      ],
+      "_after_cancel": "Firmware Creality (gcode/wifi/M79.cpp): com a impressão já encerrada, M79 S4 só para o cronômetro e volta a tela ao menu, sem movimento. Mandado antes do fim do cancelamento, ele cancela de novo (com G28XY), por isso esperamos o arquivo fechar.",
+      "adjust": {
+        "nozzle": {
+          "min": 180,
+          "max": 260,
+          "step": 5
+        },
+        "bed": {
+          "min": 0,
+          "max": 100,
+          "step": 5
+        },
+        "speed": {
+          "min": 50,
+          "max": 150,
+          "step": 10
+        },
+        "flow": {
+          "min": 80,
+          "max": 120,
+          "step": 5
+        },
+        "fan": {
+          "min": 0,
+          "max": 100,
+          "step": 10
+        },
+        "z": {
+          "min": -0.3,
+          "max": 0.3,
+          "step": 0.02
+        }
+      },
+      "calibrate": {
+        "leveling": {},
+        "pid_nozzle": {
+          "default": 220,
+          "min": 180,
+          "max": 250
+        },
+        "pid_bed": {
+          "default": 60,
+          "min": 40,
+          "max": 90
+        }
+      },
+      "bed_screws": {
+        "thread": "M4",
+        "pitch": 0.7,
+        "positions": [
+          [
+            30,
+            30,
+            "front_left"
+          ],
+          [
+            190,
+            30,
+            "front_right"
+          ],
+          [
+            190,
+            190,
+            "back_right"
+          ],
+          [
+            30,
+            190,
+            "back_left"
+          ]
+        ],
+        "mesh_area": [
+          3,
+          3,
+          195.75,
+          207
+        ]
+      },
+      "_bed_screws": "Posições = LEVEL_CORNERS_INSET_LFRB {30,30,30,30} do firmware (cantos que a tela usa no ajuste manual). Área da malha = PROBING_MARGIN 3/13 com o offset do sensor X-24.25 Y-15 (M851). Rosca M4 (0,7 mm/volta) é a mais citada pela comunidade; não confirmada pela Creality."
+    },
+    {
+      "id": "marlin-usb",
+      "name": {
+        "pt-BR": "Outra impressora Marlin (USB)",
+        "en": "Other Marlin printer (USB)"
+      },
+      "driver": "marlin",
+      "defaults": {
+        "baudrate": 115200
+      },
+      "usb_ids": [
+        "1a86:7523",
+        "0403:6001",
+        "10c4:ea60",
+        "2341:0042",
+        "1d50:6029",
+        "0483:5740"
+      ],
+      "capabilities": {
+        "light": false,
+        "layers": false
+      },
+      "hint": {
+        "pt-BR": "Ender 3, Ender 5, Anycubic, Sovol, Artillery e outras com firmware Marlin. Ligue o cabo USB e imprima pelo cartão SD. A maioria usa 115200 baud; algumas, 250000.",
+        "en": "Ender 3, Ender 5, Anycubic, Sovol, Artillery and others running Marlin. Connect the USB cable and print from the SD card. Most use 115200 baud; some use 250000."
+      },
+      "adjust": {
+        "nozzle": {
+          "min": 180,
+          "max": 260,
+          "step": 5
+        },
+        "bed": {
+          "min": 0,
+          "max": 100,
+          "step": 5
+        },
+        "speed": {
+          "min": 50,
+          "max": 150,
+          "step": 10
+        },
+        "flow": {
+          "min": 80,
+          "max": 120,
+          "step": 5
+        },
+        "fan": {
+          "min": 0,
+          "max": 100,
+          "step": 10
+        },
+        "z": {
+          "min": -0.3,
+          "max": 0.3,
+          "step": 0.02
+        }
+      },
+      "calibrate": {
+        "leveling": {
+          "needs_cap": "AUTOLEVEL"
+        },
+        "pid_nozzle": {
+          "default": 220,
+          "min": 180,
+          "max": 250
+        },
+        "pid_bed": {
+          "default": 60,
+          "min": 40,
+          "max": 90
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block title %}{{ ui["wiz.title"] if wizard else ui["nav.settings"] }} · Favo 3D Vigia{% endblock %}
+
+{% macro printer_form() %}
+  <form class="card section" id="impressora" data-section="impressora">
+    <h2 data-role="printer-title">{{ ui["sec.printer"] }}</h2>
+    <label class="field">
+      <span>{{ ui["pr.model"] }}</span>
+      <select name="profile" id="pr-profile"></select>
+    </label>
+    <p class="hint" id="pr-profile-hint"></p>
+    <label class="field">
+      <span>{{ ui["pr.name"] }}</span>
+      <input name="name" autocomplete="off" maxlength="40">
+      <small class="caption">{{ ui["pr.name_hint"] }}</small>
+    </label>
+
+    <fieldset class="plain" data-driver="flashforge">
+      <div class="row">
+        <label class="field grow">
+          <span>{{ ui["pr.host"] }}</span>
+          <input name="host" inputmode="decimal" autocomplete="off" placeholder="192.168.1.31">
+        </label>
+        <label class="field narrow">
+          <span>{{ ui["pr.port"] }}</span>
+          <input name="port" type="number" min="1" max="65535" value="8899">
+        </label>
+      </div>
+      <div class="lan-box" id="pr-lan" hidden>
+        <label class="check"><input type="checkbox" name="lan_mode"> <span>{{ ui["pr.lan"] }}</span></label>
+        <p class="hint">{{ ui["pr.lan_hint"] }}</p>
+        <label class="field" id="pr-lan-code" hidden>
+          <span>{{ ui["pr.lan_code"] }}</span>
+          <input name="check_code" type="password" autocomplete="off" spellcheck="false" maxlength="32">
+          <small class="caption" id="pr-lan-code-hint">{{ ui["pr.lan_code_hint"] }}</small>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="plain" data-driver="marlin" hidden>
+      <label class="field">
+        <span>{{ ui["pr.serial"] }}</span>
+        <select name="serial_select" id="pr-serial"></select>
+      </label>
+      <label class="field" id="pr-serial-custom" hidden>
+        <span>{{ ui["pr.serial_path"] }}</span>
+        <input name="serial_custom" autocomplete="off" spellcheck="false" placeholder="/dev/ttyUSB0">
+      </label>
+      <p class="hint">{{ ui["pr.serial_hint"] }}</p>
+      <div class="row">
+        <label class="field narrow">
+          <span>{{ ui["pr.baud"] }}</span>
+          <select name="baudrate">
+            <option value="115200">115200</option>
+            <option value="250000">250000</option>
+            <option value="230400">230400</option>
+            <option value="57600">57600</option>
+          </select>
+        </label>
+      </div>
+      <button class="btn ghost small" type="button" data-action="refresh-serial">{{ ui["pr.refresh"] }}</button>
+    </fieldset>
+
+    <details class="advanced">
+      <summary>{{ ui["advanced"] }}</summary>
+      <label class="field narrow">
+        <span>{{ ui["pr.poll"] }}</span>
+        <input name="poll_seconds" type="number" min="2" max="60" step="1" value="5">
+      </label>
+    </details>
+    <div class="actions">
+      <button class="btn ghost" type="button" data-action="test-printer">{{ ui["pr.test"] }}</button>
+      {% if not wizard %}
+      <button class="btn primary" type="submit">{{ ui["btn.save"] }}</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" type="button" data-action="close-editor">{{ ui["btn.close"] }}</button>
+      <button class="btn danger" type="button" data-action="remove-printer" id="pr-remove" hidden>{{ ui["pr.remove"] }}</button>
+      {% endif %}
+    </div>
+    <div class="test-result" id="printer-test" hidden></div>
+    <p class="msg" role="status"></p>
+    {% if wizard %}<p class="caption">{{ ui["wiz.more_later"] }}</p>{% endif %}
+  </form>
+{% endmacro %}
+
+{% macro camera_form() %}
+  <form class="card section" id="camera" data-section="camera">
+    <h2 data-role="camera-title">{{ ui["sec.camera"] }}</h2>
+    <p class="hint">{{ ui["cam.hint"] }}</p>
+    <p class="alert" id="cam-need-printer" hidden>{{ ui["cam.need_printer"] }}</p>
+    {% if not wizard %}
+    <div class="cam-tabs" id="cam-tabs" role="tablist" aria-label="{{ ui['cam.list'] }}"></div>
+    <p class="caption" id="cam-main-hint" hidden>{{ ui["cam.main_hint"] }}</p>
+    <label class="field">
+      <span>{{ ui["cam.name_label"] }}</span>
+      <input name="name" maxlength="40" autocomplete="off" placeholder="{{ ui['cam.name_placeholder'] }}">
+    </label>
+    {% endif %}
+    <label class="check"><input type="checkbox" name="enabled"> <span>{{ ui["cam.enabled"] }}</span></label>
+    <label class="field">
+      <span>{{ ui["cam.device"] }}</span>
+      <select name="device" id="cam-device"></select>
+    </label>
+    <label class="field" id="cam-custom" hidden>
+      <span>{{ ui["cam.source"] }}</span>
+      <input name="source" autocomplete="off" placeholder="rtsp://… · http://…/stream.mjpg">
+    </label>
+    <div class="row">
+      <label class="field">
+        <span>{{ ui["cam.resolution"] }}</span>
+        <select name="resolution">
+          <option value="640x480">640 × 480</option>
+          <option value="1280x720">1280 × 720 (HD)</option>
+          <option value="1920x1080">1920 × 1080 (Full HD)</option>
+        </select>
+      </label>
+      <label class="field narrow">
+        <span>{{ ui["cam.fps"] }}</span>
+        <input name="fps" type="number" min="1" max="30" value="15">
+      </label>
+      <label class="field narrow">
+        <span>{{ ui["cam.rotate"] }}</span>
+        <select name="rotate">
+          <option value="0">0°</option><option value="90">90°</option>
+          <option value="180">180°</option><option value="270">270°</option>
+        </select>
+      </label>
+    </div>
+    <div class="row checks">
+      <label class="check"><input type="checkbox" name="flip_h"> <span>{{ ui["cam.flip_h"] }}</span></label>
+      <label class="check"><input type="checkbox" name="flip_v"> <span>{{ ui["cam.flip_v"] }}</span></label>
+    </div>
+    <div class="camera-box preview">
+      <img id="cam-preview" alt="{{ ui['cam.alt'] }}" hidden>
+      <div class="camera-empty" id="cam-preview-empty"><p>{{ ui["cam.preview_hint"] }}</p></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" type="button" data-action="apply-camera">{{ ui["cam.apply"] }}</button>
+      {% if not wizard %}
+      <button class="btn primary" type="submit">{{ ui["btn.save"] }}</button>
+      <button class="btn ghost" type="button" data-action="main-camera" id="cam-make-main" hidden>{{ ui["cam.make_main"] }}</button>
+      <button class="btn ghost danger-text" type="button" data-action="remove-camera" id="cam-remove" hidden>{{ ui["cam.remove"] }}</button>
+      {% endif %}
+    </div>
+    <p class="msg" role="status"></p>
+  </form>
+{% endmacro %}
+
+{% macro timelapse_form() %}
+  <form class="card section" id="timelapse" data-section="timelapse">
+    <h2 data-role="tl-title">{{ ui["sec.timelapse"] }}</h2>
+    <p class="hint">{{ ui["tl.hint"] }}</p>
+    <label class="check"><input type="checkbox" name="enabled"> <span>{{ ui["tl.enabled"] }}</span></label>
+
+    <div class="tl-marks" id="tl-marks" hidden>
+      <p class="overline">{{ ui["tl.marks_title"] }}</p>
+      <p>{{ ui["tl.marks_lead"] }}</p>
+      <p class="tl-code">
+        <code class="tl-line" id="tl-line"></code>
+        <button class="btn ghost small" type="button" data-action="tl-copy">{{ ui["tl.copy"] }}</button>
+      </p>
+      <ol class="howto">
+        <li>{{ ui["tl.where_orca"] | safe }}</li>
+        <li>{{ ui["tl.where_prusa"] | safe }}</li>
+        <li>{{ ui["tl.where_cura"] | safe }}</li>
+        <li>{{ ui["tl.where_after"] }}</li>
+      </ol>
+      <p class="tl-marks-status" id="tl-marks-status"></p>
+    </div>
+
+    <label class="field" id="tl-camera" hidden>
+      <span>{{ ui["tl.camera"] }}</span>
+      <select name="camera"></select>
+    </label>
+    <div class="row">
+      <label class="field">
+        <span>{{ ui["tl.interval"] }}</span>
+        <input name="interval_seconds" type="number" min="5" max="600" step="5" inputmode="numeric">
+      </label>
+      <label class="field">
+        <span>{{ ui["tl.fps"] }}</span>
+        <select name="fps">
+          <option value="24">24</option><option value="30">30</option><option value="60">60</option>
+        </select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" name="telegram"> <span>{{ ui["tl.telegram"] }}</span></label>
+    <div class="actions">
+      <a class="btn ghost" href="/timelapses">{{ ui["tl.see_videos"] }}</a>
+      <button class="btn primary" type="submit">{{ ui["btn.save"] }}</button>
+    </div>
+    <p class="msg" role="status"></p>
+  </form>
+{% endmacro %}
+
+{% block content %}
+{% if wizard %}
+<div class="hero">
+  <p class="overline">{{ ui["wiz.overline"] }}</p>
+  <h1>{{ ui["wiz.title"] }}</h1>
+  <p class="lead">{{ ui["wiz.lead"] }}</p>
+</div>
+<ol class="steps" id="steps">
+  <li>{{ ui["sec.general"] }}</li>
+  <li>{{ ui["sec.printer"] }}</li>
+  <li>{{ ui["sec.camera"] }}</li>
+  <li>{{ ui["sec.telegram"] }}</li>
+</ol>
+{% else %}
+<h1>{{ ui["nav.settings"] }}</h1>
+{% endif %}
+
+<div class="sections" data-wizard="{{ 'true' if wizard else 'false' }}">
+
+  <!-- Geral -->
+  <form class="card section" id="geral" data-section="geral">
+    <h2>{{ ui["sec.general"] }}</h2>
+    <label class="field">
+      <span>{{ ui["gen.language"] }}</span>
+      <select name="language">
+        <option value="pt-BR" {% if lang == "pt-BR" %}selected{% endif %}>Português (Brasil)</option>
+        <option value="en" {% if lang == "en" %}selected{% endif %}>English</option>
+      </select>
+    </label>
+    {% if not wizard %}<div class="actions"><button class="btn primary" type="submit">{{ ui["btn.save"] }}</button></div>{% endif %}
+    <p class="msg" role="status"></p>
+  </form>
+
+  {% if wizard %}
+  {{ printer_form() }}
+  {{ camera_form() }}
+  {% else %}
+  <!-- Impressoras -->
+  <section class="card" id="impressoras">
+    <h2>{{ ui["sec.printers"] }}</h2>
+    <p class="hint">{{ ui["pr.list_hint"] }}</p>
+    <ul class="printer-list" id="printer-list"></ul>
+    <div class="actions">
+      <button class="btn primary" type="button" id="pr-add">{{ ui["pr.add"] }}</button>
+    </div>
+  </section>
+
+  <div class="editor" id="editor" hidden>
+    {{ printer_form() }}
+    {{ camera_form() }}
+    {{ timelapse_form() }}
+  </div>
+  {% endif %}
+
+  <!-- Telegram -->
+  <form class="card section" id="telegram" data-section="telegram">
+    <h2>{{ ui["sec.telegram"] }}</h2>
+    <p class="hint">{{ ui["tg.hint"] }}</p>
+    <ol class="howto">
+      <li>{{ ui["tg.step1"] | safe }}</li>
+      <li>{{ ui["tg.step2"] }}</li>
+      <li>{{ ui["tg.step3"] }}</li>
+    </ol>
+    <label class="field">
+      <span>{{ ui["tg.token"] }}</span>
+      <input name="token" type="password" autocomplete="off" spellcheck="false"
+             placeholder="123456789:ABCdef…">
+      <small class="caption" id="tg-token-hint"></small>
+    </label>
+    <label class="check"><input type="checkbox" name="enabled" checked> <span>{{ ui["tg.enabled"] }}</span></label>
+
+    <div class="pairing" id="tg-pairing" hidden>
+      <p class="overline">{{ ui["tg.pairing"] }}</p>
+      <p>{{ ui["tg.pairing_hint"] }}</p>
+      <p class="pair-row">
+        <a class="btn primary" id="tg-link" target="_blank" rel="noopener">{{ ui["tg.open_bot"] }}</a>
+        <span>{{ ui["tg.or_send"] }} <code class="code" id="tg-code"></code></span>
+        <button class="btn ghost small" type="button" data-action="tg-new-code">{{ ui["tg.new_code"] }}</button>
+      </p>
+      <p class="overline">{{ ui["tg.chats"] }}</p>
+      <ul class="chats" id="tg-chats"></ul>
+      <button class="btn ghost" type="button" data-action="tg-test">{{ ui["tg.test"] }}</button>
+    </div>
+
+    <fieldset class="notify">
+      <legend>{{ ui["tg.notify"] }}</legend>
+      <label class="check"><input type="checkbox" name="notify_start"> <span>{{ ui["tg.n_start"] }}</span></label>
+      <label class="check"><input type="checkbox" name="notify_pause"> <span>{{ ui["tg.n_pause"] }}</span></label>
+      <label class="check"><input type="checkbox" name="notify_finish"> <span>{{ ui["tg.n_finish"] }}</span></label>
+      <label class="check"><input type="checkbox" name="notify_offline"> <span>{{ ui["tg.n_offline"] }}</span></label>
+      <label class="check"><input type="checkbox" name="send_photo"> <span>{{ ui["tg.n_photo"] }}</span></label>
+    </fieldset>
+    <div class="actions">
+      <button class="btn primary" type="submit">{{ ui["btn.save"] }}</button>
+      <button class="btn ghost" type="button" data-action="tg-remove" id="tg-remove" hidden>{{ ui["tg.remove"] }}</button>
+    </div>
+    <p class="msg" role="status"></p>
+  </form>
+</div>
+
+<dialog id="confirm-dialog">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button value="no" class="btn ghost">{{ ui["panel.cancel_no_generic"] }}</button>
+      <button value="yes" class="btn danger" id="confirm-yes">{{ ui["pr.remove"] }}</button>
+    </div>
+  </form>
+</dialog>
+
+{% if wizard %}
+<div class="wizard-nav">
+  <button class="btn ghost" type="button" id="wiz-back">{{ ui["wiz.back"] }}</button>
+  <span class="spacer"></span>
+  <button class="btn ghost" type="button" id="wiz-skip">{{ ui["wiz.skip"] }}</button>
+  <button class="btn primary" type="button" id="wiz-next">{{ ui["wiz.next"] }}</button>
+</div>
+{% endif %}
+{% endblock %}

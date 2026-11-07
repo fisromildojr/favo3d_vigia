@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="printer-chips" id="printer-chips" aria-label="{{ ui['panel.printers'] }}" hidden></nav>
+
+<div id="printers"></div>
+
+<section class="card empty-state" id="no-printers" hidden>
+  <p class="overline">{{ ui["panel.printers"] }}</p>
+  <h2>{{ ui["panel.no_printers"] }}</h2>
+  <p class="hint">{{ ui["panel.no_printers_hint"] }}</p>
+  <a class="btn primary" href="/configuracoes#impressoras">{{ ui["pr.add"] }}</a>
+</section>
+
+<section class="card events-card">
+  <p class="overline">{{ ui["panel.events"] }}</p>
+  <ul class="events" id="events"><li class="muted">{{ ui["panel.no_events"] }}</li></ul>
+</section>
+
+<template id="printer-tpl">
+  <article class="printer-block panel-grid">
+    <section class="card camera-card" aria-label="{{ ui['cam.title'] }}">
+      <div class="camera-box" data-role="camera-box">
+        <div class="cam-grid" data-role="cam-grid" hidden></div>
+        <div class="camera-empty" data-role="camera-empty">
+          <p data-role="camera-msg">{{ ui["cam.off"] }}</p>
+          <a class="btn ghost" data-role="camera-setup">{{ ui["cam.setup"] }}</a>
+        </div>
+      </div>
+      <div class="camera-bar">
+        <div class="cam-views" data-role="cam-views" role="group" aria-label="{{ ui['cam.views'] }}" hidden></div>
+        <span class="caption" data-role="camera-info"></span>
+        <a class="btn ghost small" data-role="camera-snap" target="_blank" rel="noopener" hidden>{{ ui["cam.snapshot"] }}</a>
+      </div>
+    </section>
+
+    <section class="card status-card" aria-live="polite">
+      <p class="overline" data-role="profile">{{ ui["panel.printer"] }}</p>
+      <div class="status-head">
+        <h2 data-role="name">—</h2>
+        <span class="badge" data-role="badge" data-state="unknown">—</span>
+      </div>
+      <p class="file" data-role="file"></p>
+
+      <div class="progress" data-role="progress-wrap" hidden>
+        <div class="bar"><span data-role="progress-bar"></span></div>
+        <div class="progress-meta">
+          <strong class="pct" data-role="progress-pct"></strong>
+          <span class="eta" data-role="eta"></span>
+          <span data-role="layer"></span>
+          <span data-role="elapsed"></span>
+        </div>
+      </div>
+      <p class="tl-badge" data-role="tl-badge" hidden></p>
+
+      <dl class="temps">
+        <div><dt>{{ ui["panel.nozzle"] }}</dt><dd data-role="nozzle">—</dd></div>
+        <div><dt>{{ ui["panel.bed"] }}</dt><dd data-role="bed">—</dd></div>
+      </dl>
+
+      <p class="alert" data-role="error" hidden></p>
+
+      <div class="actions">
+        <button type="button" class="btn primary" data-act="pausar" hidden>{{ ui["btn.pause"] }}</button>
+        <button type="button" class="btn primary" data-act="retomar" hidden>{{ ui["btn.resume"] }}</button>
+        <button type="button" class="btn danger" data-act="cancelar" hidden>{{ ui["btn.cancel"] }}</button>
+        <button type="button" class="btn ghost" data-act="luz" hidden>{{ ui["btn.light"] }}</button>
+      </div>
+      <details class="adjust" data-role="adjust" hidden>
+        <summary>{{ ui["adj.title"] }}</summary>
+        <p class="caption">{{ ui["adj.hint"] }}</p>
+        <div class="adjust-list" data-role="adjust-list"></div>
+      </details>
+      <details class="calib" data-role="calib" hidden>
+        <summary>{{ ui["cal.title"] }}</summary>
+        <div class="calib-run" data-role="calib-run" hidden>
+          <p data-role="calib-status"></p>
+          <button type="button" class="btn ghost small" data-role="calib-stop">{{ ui["cal.stop"] }}</button>
+        </div>
+        <div class="calib-list" data-role="calib-list">
+          <div class="calib-item" data-kind="leveling">
+            <div><strong>{{ ui["cal.ui_leveling"] }}</strong><p class="caption">{{ ui["cal.leveling_hint"] }}</p></div>
+            <div class="calib-go">
+              <button type="button" class="btn ghost small" data-role="calib-mesh">{{ ui["cal.view_mesh"] }}</button>
+              <button type="button" class="btn primary small" data-cal="leveling">{{ ui["cal.level_btn"] }}</button>
+            </div>
+          </div>
+          <div class="calib-item" data-kind="pid_nozzle">
+            <div><strong>{{ ui["cal.ui_pid_nozzle"] }}</strong><p class="caption">{{ ui["cal.pid_hint"] }}</p></div>
+            <div class="calib-go">
+              <label class="temp-in"><input type="number" inputmode="numeric" data-temp="pid_nozzle"> °C</label>
+              <button type="button" class="btn primary small" data-cal="pid_nozzle">{{ ui["cal.pid_btn"] }}</button>
+            </div>
+          </div>
+          <div class="calib-item" data-kind="pid_bed">
+            <div><strong>{{ ui["cal.ui_pid_bed"] }}</strong><p class="caption">{{ ui["cal.pid_hint"] }}</p></div>
+            <div class="calib-go">
+              <label class="temp-in"><input type="number" inputmode="numeric" data-temp="pid_bed"> °C</label>
+              <button type="button" class="btn primary small" data-cal="pid_bed">{{ ui["cal.pid_btn"] }}</button>
+            </div>
+          </div>
+        </div>
+        <div class="calib-result" data-role="calib-result" hidden></div>
+        <div class="mesh-box" data-role="mesh-box" hidden></div>
+      </details>
+      <p class="msg" data-role="msg" role="status"></p>
+    </section>
+  </article>
+</template>
+
+<dialog id="cancel-dialog">
+  <form method="dialog">
+    <h3>{{ ui["panel.cancel_title"] }}</h3>
+    <p id="cancel-file"></p>
+    <div class="actions">
+      <button value="no" class="btn ghost">{{ ui["panel.cancel_no"] }}</button>
+      <button value="yes" class="btn danger">{{ ui["panel.cancel_yes"] }}</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="calib-dialog">
+  <form method="dialog">
+    <h3 id="calib-dialog-title"></h3>
+    <p id="calib-dialog-text"></p>
+    <div class="actions">
+      <button value="no" class="btn ghost">{{ ui["panel.cancel_no_generic"] }}</button>
+      <button value="yes" class="btn primary">{{ ui["cal.confirm_go"] }}</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

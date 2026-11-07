@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Favo 3D Vigia{% endblock %}</title>
+  <link rel="icon" type="image/png" href="/static/brand/favicon-64.png">
+  <link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/css/fonts.css">
+  <link rel="stylesheet" href="/static/css/app.css?v={{ version }}">
+</head>
+<body data-page="{{ page }}">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Favo 3D Vigia">
+      <span class="logo-plate"><img src="/static/brand/favo-logo.png" alt="Favo 3D" width="100" height="28"></span>
+      <span class="product">Vigia</span>
+    </a>
+    {% if page != "configurar" %}
+    <nav class="nav">
+      <a href="/" {% if page == "painel" %}aria-current="page"{% endif %}>{{ ui["nav.panel"] }}</a>
+      <a href="/timelapses" {% if page == "timelapses" %}aria-current="page"{% endif %}>{{ ui["nav.timelapses"] }}</a>
+      <a href="/configuracoes" {% if page == "configuracoes" %}aria-current="page"{% endif %}>{{ ui["nav.settings"] }}</a>
+    </nav>
+    {% endif %}
+  </header>
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">Favo 3D Vigia · v{{ version }}</footer>
+  <script>window.T = {{ js_strings | safe }};</script>
+  <script src="/static/js/app.js?v={{ version }}"></script>
+</body>
+</html>

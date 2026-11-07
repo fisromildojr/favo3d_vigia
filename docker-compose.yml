@@ -1,0 +1,38 @@
+# Favo 3D Vigia
+#   docker compose up -d     →  abra http://<ip-deste-computador>:8090 e siga o assistente
+#
+# Tudo o que você configura no painel fica no volume "vigia-data" (config, eventos e,
+# timelapses e, nas próximas versões, modelos de IA).
+services:
+  vigia:
+    build: .
+    image: favo3d-vigia:latest
+    container_name: favo3d-vigia
+    restart: unless-stopped
+    ports:
+      - "${VIGIA_PORT:-8090}:8000"
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      # Opcional: pré-preenche o assistente na primeira inicialização
+      PRINTER_PROFILE: ${PRINTER_PROFILE:-}
+      PRINTER_HOST: ${PRINTER_HOST:-}
+      PRINTER_SERIAL: ${PRINTER_SERIAL:-}
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}
+    volumes:
+      - vigia-data:/data
+      # Webcams e impressoras USB: o /dev do computador fica visível (só leitura) em /hostdev, e
+      # as regras abaixo liberam só vídeo e portas seriais USB. Assim o que for plugado depois de
+      # o container subir também funciona, sem precisar de "privileged".
+      - /dev:/hostdev:ro
+    device_cgroup_rules:
+      - "c 81:* rmw"    # webcams (V4L2)
+      - "c 188:* rmw"   # impressoras USB com chip serial (ttyUSB: CH340, FTDI, CP210x)
+      - "c 166:* rmw"   # impressoras USB nativas (ttyACM)
+    group_add:
+      # GIDs dos grupos "video" e "dialout" no computador (Ubuntu/Debian: 44 e 20).
+      # Confira com: getent group video dialout
+      - "${VIDEO_GID:-44}"
+      - "${DIALOUT_GID:-20}"
+
+volumes:
+  vigia-data:

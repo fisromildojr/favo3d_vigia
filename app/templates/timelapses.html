@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ ui["tl.page_title"] }} · Favo 3D Vigia{% endblock %}
+{% block content %}
+<h1>{{ ui["tl.page_title"] }}</h1>
+<p class="lead">{{ ui["tl.page_lead"] }}</p>
+<nav class="printer-chips" id="tl-filter" aria-label="{{ ui['panel.printers'] }}" hidden></nav>
+<p class="muted" id="tl-empty" hidden>{{ ui["tl.empty"] }}</p>
+<ul class="tl-grid" id="tl-list"></ul>
+
+<template id="tl-item">
+  <li class="card tl-card">
+    <div class="tl-media">
+      <img data-role="poster" alt="" loading="lazy">
+      <button type="button" class="tl-play" data-role="play" aria-label="▶">▶</button>
+    </div>
+    <div class="tl-body">
+      <p class="overline" data-role="printer"></p>
+      <h2 class="tl-file" data-role="file"></h2>
+      <p class="caption" data-role="when"></p>
+      <p class="caption" data-role="meta"></p>
+      <div class="actions">
+        <a class="btn ghost small" data-role="download">{{ ui["tl.download"] }}</a>
+        <button type="button" class="btn ghost small danger-text" data-role="delete">{{ ui["tl.delete"] }}</button>
+      </div>
+    </div>
+  </li>
+</template>
+
+<dialog id="tl-confirm">
+  <form method="dialog">
+    <p></p>
+    <div class="actions">
+      <button value="no" class="btn ghost">{{ ui["panel.cancel_no_generic"] }}</button>
+      <button value="yes" class="btn danger">{{ ui["tl.delete"] }}</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
