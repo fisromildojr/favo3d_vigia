@@ -846,10 +846,20 @@
     function updateDriverUI(applyDefaults, serial) {
       const f = forms.impressora;
       const prof = currentProfile();
-      for (const fs of $$('[data-driver]', f)) fs.hidden = fs.dataset.driver !== prof.driver;
+      for (const fs of $$('[data-driver]', f)) fs.hidden = !fs.dataset.driver.split(' ').includes(prof.driver);
       $('#pr-profile-hint').textContent = prof.hint || '';
       $('#pr-lan').hidden = !(prof.driver === 'flashforge' && prof.lan_api);
       updateLanUI();
+      const klipper = prof.driver === 'moonraker';
+      $('#pr-moonraker').hidden = !klipper;
+      $('#pr-host-label').textContent = tr(klipper ? 'pr.host_klipper' : 'pr.host');
+      const host = val(f, 'host');
+      host.inputMode = klipper ? 'url' : 'decimal';
+      host.placeholder = klipper ? 'mainsailos.local' : '192.168.1.31';
+      const saved = editingId && printerCfg(editingId);
+      const hasKey = !!(saved && saved.driver === 'moonraker' && saved.api_key_set);
+      val(f, 'api_key').placeholder = hasKey ? tr('pr.api_key_saved') : '';
+      $('#pr-api-key-hint').textContent = hasKey ? tr('pr.api_key_keep') : tr('pr.api_key_hint');
       val(f, 'name').placeholder = prof.name;
       if (applyDefaults) {
         if (prof.defaults.port) val(f, 'port').value = prof.defaults.port;
@@ -885,6 +895,7 @@
       val(f, 'poll_seconds').value = p ? p.poll_seconds : 5;
       val(f, 'lan_mode').checked = !!(p && p.lan_mode);
       val(f, 'check_code').value = '';
+      val(f, 'api_key').value = '';
       f.dataset.httpPort = p && p.http_port ? p.http_port : 8898;
       val(f, 'serial_custom').value = '';
       $('#pr-serial').replaceChildren();
@@ -914,6 +925,7 @@
         lan_mode: !$('#pr-lan').hidden && val(f, 'lan_mode').checked,
         check_code: val(f, 'check_code').value.trim() || null,
         http_port: Number(f.dataset.httpPort) || 8898,
+        api_key: currentProfile().driver === 'moonraker' ? (val(f, 'api_key').value.trim() || null) : null,
       };
     }
 

@@ -17,3 +17,4 @@ o *como* (`design.md`) e o *passo a passo* (`tasks.md`) escritos aqui. Novas spe
 | `08_varias_cameras` | Até 4 câmeras por impressora; painel em grade ou uma só | Implementada |
 | `09_tempo_restante` | Tempo restante e hora do fim no painel e no Telegram | Implementada; falta conferir numa impressão real |
 | `10_somente_lan` | Modo Somente LAN da Flashforge: API 8898 com código, tempo da impressora, velocidade/ventoinha/Z na AD5X | Implementada; falta testar na AD5X |
+| `11_klipper` | Impressoras Klipper pelo Moonraker: estado, pausa, ajustes, camada e tempo restante | Implementada; falta testar numa impressora real |

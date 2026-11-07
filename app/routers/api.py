@@ -39,6 +39,7 @@ def masked_config(s) -> dict:
     for p in cfg["printers"]:
         p["driver"] = profiles.driver_of(p["profile"])
         p["check_code_set"] = bool(p.pop("check_code", ""))
+        p["api_key_set"] = bool(p.pop("api_key", ""))
     return cfg
 
 
@@ -110,6 +111,7 @@ class PrinterIn(BaseModel):
     lan_mode: bool = False
     check_code: str | None = Field(None, max_length=32)  # None ou "" = mantém o salvo
     http_port: int = Field(8898, ge=1, le=65535)
+    api_key: str | None = Field(None, max_length=128)  # Moonraker; None ou "" = mantém a salva
 
 
 class PrinterTestIn(PrinterIn):
@@ -153,11 +155,31 @@ def _clean_printer(body: PrinterIn, saved: PrinterConfig | None = None) -> dict:
     _lan_fields(body, data, saved)
     data.update(name=body.name.strip(), host=body.host.strip(), serial_port=body.serial_port.strip())
     driver = profiles.driver_of(body.profile)
+    data["api_key"] = _api_key(body, saved) if driver == "moonraker" else ""
     if driver == "marlin" and not data["serial_port"]:
         raise HTTPException(400, "escolha a porta USB da impressora")
     if driver == "flashforge" and not data["host"]:
         raise HTTPException(400, "informe o IP da impressora")
+    if driver == "moonraker":
+        host = data["host"].removeprefix("http://").removeprefix("https://").split("/")[0]
+        if ":" in host and not host.startswith("[") and host.count(":") == 1:
+            host, _, port = host.partition(":")  # colou "ip:porta"
+            if port.isdigit():
+                data["port"] = int(port)
+        data["host"] = host
+        if not host:
+            raise HTTPException(400, "informe o endereço do Klipper (IP ou nome, como mainsailos.local)")
     return data
+
+
+def _api_key(body: PrinterIn, saved: PrinterConfig | None) -> str:
+    """Chave de API do Moonraker: vazio mantém a salva (a tela nunca recebe a chave de volta)."""
+    key = (body.api_key or "").strip()
+    if not key and saved and saved.driver == "moonraker":
+        key = saved.api_key
+    if any(ch.isspace() for ch in key):
+        raise HTTPException(400, "a chave de API não tem espaços")
+    return key
 
 
 def _lan_fields(body: PrinterIn, data: dict, saved: PrinterConfig | None) -> None:

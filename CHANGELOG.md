@@ -2,6 +2,12 @@
 
 ## Não lançado
 
+- **Impressoras Klipper pelo Moonraker** (spec `11_klipper`): novo modelo "Klipper (Moonraker)", com
+  endereço (IP ou nome), porta 7125 e chave de API opcional (nunca volta pela API). Estado, progresso,
+  camada (do `SET_PRINT_STATS_INFO` ou pela altura), temperaturas, tempo restante pelo tempo do
+  fatiador, pausar/retomar/cancelar e ajustes de bico, mesa, velocidade, fluxo, ventoinha e Z. Klipper
+  desligado ou em erro aparece como erro, e não como impressora fora da rede. Moonraker falso para
+  testes (`python -m tests.fake_moonraker`).
 - **Licença GNU AGPL-3.0 ou posterior** (`LICENSE`, `pyproject.toml`) e seção "Licença" no README;
   texto da SIL OFL 1.1 das fontes Inter e Sora em `app/static/fonts/OFL.txt`. Nome e logo Favo 3D
   ficam fora da licença.

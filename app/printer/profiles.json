@@ -1,5 +1,5 @@
 {
-  "_comment": "Perfis de impressora. Para contribuir com um modelo novo, copie um parecido e ajuste. driver: flashforge (rede, TCP 8899) ou marlin (USB). usb_ids: VID:PID do chip USB, usados para sugerir a porta. after_cancel (marlin): comandos mandados uma vez depois que um cancelamento pelo Vigia terminou (arquivo fechado e impressora livre), por exemplo para a tela da impressora sair da impressão. adjust: ajustes durante a impressão que o modelo aceita (nozzle, bed, speed, flow, fan, z), com min, max e step; só entre aqui o que foi testado na máquina. calibrate (marlin): calibrações que rodam sozinhas pelo painel: leveling (G28+G29, needs_cap exige o recurso no M115), pid_nozzle e pid_bed (temperatura padrão e limites). bed_screws: parafusos da mesa para a sugestão de ajuste (posições em mm, passo da rosca e a área que a malha cobre). lan_api (flashforge): o modelo tem a API HTTP do modo Somente LAN (porta 8898, código de acesso); lan_api.adjust são os ajustes que entram quando o modo está ligado.",
+  "_comment": "Perfis de impressora. Para contribuir com um modelo novo, copie um parecido e ajuste. driver: flashforge (rede, TCP 8899), marlin (USB) ou moonraker (Klipper pela API do Moonraker, porta 7125). usb_ids: VID:PID do chip USB, usados para sugerir a porta. after_cancel (marlin): comandos mandados uma vez depois que um cancelamento pelo Vigia terminou (arquivo fechado e impressora livre), por exemplo para a tela da impressora sair da impressão. adjust: ajustes durante a impressão que o modelo aceita (nozzle, bed, speed, flow, fan, z), com min, max e step; só entre aqui o que foi testado na máquina. calibrate (marlin): calibrações que rodam sozinhas pelo painel: leveling (G28+G29, needs_cap exige o recurso no M115), pid_nozzle e pid_bed (temperatura padrão e limites). bed_screws: parafusos da mesa para a sugestão de ajuste (posições em mm, passo da rosca e a área que a malha cobre). lan_api (flashforge): o modelo tem a API HTTP do modo Somente LAN (porta 8898, código de acesso); lan_api.adjust são os ajustes que entram quando o modo está ligado.",
   "profiles": [
     {
       "id": "flashforge-ad5x",
@@ -248,6 +248,57 @@
           "default": 60,
           "min": 40,
           "max": 90
+        }
+      }
+    },
+    {
+      "id": "klipper",
+      "name": {
+        "pt-BR": "Klipper (Moonraker)",
+        "en": "Klipper (Moonraker)"
+      },
+      "driver": "moonraker",
+      "defaults": {
+        "port": 7125
+      },
+      "capabilities": {
+        "light": false,
+        "layers": true
+      },
+      "hint": {
+        "pt-BR": "Qualquer impressora com Klipper e Moonraker (a que tem Mainsail ou Fluidd). Use o mesmo endereço que você abre no navegador, como 192.168.1.50 ou mainsailos.local, e a porta 7125. A chave de API só é preciso se o Moonraker pedir login.",
+        "en": "Any printer running Klipper with Moonraker (the one with Mainsail or Fluidd). Use the same address you open in the browser, such as 192.168.1.50 or mainsailos.local, and port 7125. The API key is only needed if Moonraker asks for a login."
+      },
+      "adjust": {
+        "nozzle": {
+          "min": 170,
+          "max": 300,
+          "step": 5
+        },
+        "bed": {
+          "min": 0,
+          "max": 120,
+          "step": 5
+        },
+        "speed": {
+          "min": 50,
+          "max": 200,
+          "step": 10
+        },
+        "flow": {
+          "min": 80,
+          "max": 120,
+          "step": 5
+        },
+        "fan": {
+          "min": 0,
+          "max": 100,
+          "step": 10
+        },
+        "z": {
+          "min": -0.3,
+          "max": 0.3,
+          "step": 0.01
         }
       }
     }

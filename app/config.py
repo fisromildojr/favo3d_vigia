@@ -61,9 +61,10 @@ class PrinterConfig(BaseModel):
     id: str = Field(default_factory=new_printer_id)
     name: str = ""                        # vazio = usa o nome que a impressora informa
     profile: str = profiles.DEFAULT_PROFILE
-    # driver "flashforge" (rede)
+    # drivers de rede: "flashforge" (TCP 8899) e "moonraker" (Klipper, HTTP 7125)
     host: str = ""
     port: int = 8899
+    api_key: str = ""           # moonraker com login: segredo, nunca sai pela API
     # modo "Somente LAN" (API HTTP da Flashforge): código de acesso da tela da impressora
     lan_mode: bool = False
     check_code: str = ""        # segredo: nunca sai pela API
@@ -96,6 +97,8 @@ class PrinterConfig(BaseModel):
         """Muda quando é preciso reconectar."""
         if self.driver == "marlin":
             return ("marlin", self.serial_port, self.baudrate)
+        if self.driver == "moonraker":
+            return ("moonraker", self.host, self.port, self.api_key)
         if self.lan_mode:
             return ("flashforge-lan", self.host, self.port, self.http_port, self.check_code, self.serial_number)
         return ("flashforge", self.host, self.port)

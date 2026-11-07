@@ -144,8 +144,8 @@ UI: dict[str, tuple[str, str]] = {
     "panel.printers": ("Impressoras", "Printers"),
     "panel.no_printers": ("Nenhuma impressora cadastrada", "No printers yet"),
     "panel.no_printers_hint": (
-        "Adicione sua impressora em Configurações: Flashforge pela rede ou Marlin (Ender e companhia) pelo USB.",
-        "Add your printer under Settings: Flashforge over the network, or Marlin (Ender and friends) over USB.",
+        "Adicione sua impressora em Configurações: Flashforge ou Klipper pela rede, ou Marlin (Ender e companhia) pelo USB.",
+        "Add your printer under Settings: Flashforge or Klipper over the network, or Marlin (Ender and friends) over USB.",
     ),
     "panel.nozzle": ("Bico", "Nozzle"),
     "panel.bed": ("Mesa", "Bed"),
@@ -261,10 +261,20 @@ UI: dict[str, tuple[str, str]] = {
     "pr.lan_code_saved": ("código salvo", "code saved"),
     "pr.lan_code_keep": ("Código salvo. Deixe em branco para manter, ou digite outro.",
                          "Code saved. Leave blank to keep it, or type a new one."),
+    "pr.host_klipper": ("Endereço do Klipper (IP ou nome)", "Klipper address (IP or name)"),
+    "pr.api_key": ("Chave de API (opcional)", "API key (optional)"),
+    "pr.api_key_hint": (
+        "Só se o Moonraker pedir login. Outra saída: liberar o IP deste computador em trusted_clients, na "
+        "seção [authorization] do moonraker.conf.",
+        "Only if Moonraker asks for a login. Alternatively, allow this computer's IP in trusted_clients, under "
+        "[authorization] in moonraker.conf."),
+    "pr.api_key_saved": ("chave salva", "key saved"),
+    "pr.api_key_keep": ("Chave salva. Deixe em branco para manter, ou digite outra.",
+                        "Key saved. Leave blank to keep it, or type a new one."),
     "pr.lan_need_code": ("Informe o código de acesso da impressora.", "Enter the printer's access code."),
     "pr.list_hint": (
-        "Cada impressora tem sua conexão e sua câmera. Flashforge conversa pela rede; Ender e outras Marlin, pelo USB.",
-        "Each printer has its own connection and camera. Flashforge talks over the network; Ender and other Marlin printers over USB.",
+        "Cada impressora tem sua conexão e sua câmera. Flashforge e Klipper conversam pela rede; Ender e outras Marlin, pelo USB.",
+        "Each printer has its own connection and camera. Flashforge and Klipper talk over the network; Ender and other Marlin printers over USB.",
     ),
     "pr.add": ("Adicionar impressora", "Add printer"),
     "pr.new_title": ("Nova impressora", "New printer"),

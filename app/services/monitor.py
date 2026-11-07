@@ -17,6 +17,7 @@ from app.printer import base, profiles
 from app.printer.flashforge import FlashforgeClient
 from app.printer.flashforge_http import FlashforgeHttpClient
 from app.printer.marlin import MarlinClient
+from app.printer.moonraker import MoonrakerClient
 from app.printer.screws import tilt as screw_tilt
 from app.services import timelapse
 from app.services.camera import Camera
@@ -60,6 +61,8 @@ def make_driver(cfg: PrinterConfig) -> base.Driver:
     if cfg.driver == "marlin":
         return MarlinClient(cfg.serial_port, cfg.baudrate, autoreport_seconds=int(cfg.poll_seconds),
                             after_cancel=profiles.after_cancel(cfg.profile))
+    if cfg.driver == "moonraker":
+        return MoonrakerClient(cfg.host, cfg.port, cfg.api_key)
     if cfg.lan_mode and cfg.check_code:
         return FlashforgeHttpClient(cfg.host, cfg.check_code, cfg.serial_number, cfg.http_port, cfg.port)
     return FlashforgeClient(cfg.host, cfg.port)

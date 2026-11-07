@@ -6,7 +6,7 @@ from functools import cache
 from pathlib import Path
 
 PROFILES_FILE = Path(__file__).with_name("profiles.json")
-DRIVERS = ("flashforge", "marlin")
+DRIVERS = ("flashforge", "marlin", "moonraker")
 DEFAULT_PROFILE = "flashforge-ad5x"
 DEFAULT_CAPABILITIES = {"light": False, "layers": False}
 

@@ -416,3 +416,50 @@ def test_lan_mode_ignored_for_models_without_api(client, marlin):
     p = client.get("/api/config").json()["printers"][0]
     assert p["id"] == pid and not p["lan_mode"] and not p["check_code_set"]
     assert any(x["lan_api"] for x in client.get("/api/perfis").json() if x["id"] == "flashforge-ad5x")
+
+
+# ---- Klipper (spec 11) ------------------------------------------------------------------------
+@pytest.fixture
+def klipper():
+    from tests.fake_moonraker import FakeMoonraker
+    fake = FakeMoonraker(api_key="chave-secreta")
+    fake.start_in_thread()
+    yield fake
+    fake.stop_thread()
+
+
+def test_klipper_printer_with_api_key(client, klipper):
+    r = client.post("/api/impressoras", json={"profile": "klipper", "host": "", "port": 7125})
+    assert r.status_code == 400 and "endereço do Klipper" in r.json()["detail"]
+    body = {"profile": "klipper", "host": f"http://127.0.0.1:{klipper.port}/", "port": 7125}
+    r = client.post("/api/impressoras/testar", json=body)
+    assert r.status_code == 400 and "chave de API" in r.json()["detail"]
+    r = client.post("/api/impressoras/testar", json={**body, "api_key": "chave-secreta"})
+    assert r.status_code == 200, r.text
+    assert r.json()["info"]["name"] == "voron-falsa" and r.json()["status"]["state"] == "ready"
+
+    pid = add(client, **body, api_key="chave-secreta")
+    saved = client.get("/api/config").json()["printers"][0]
+    assert (saved["driver"], saved["host"], saved["port"]) == ("moonraker", "127.0.0.1", klipper.port)
+    assert saved["api_key_set"] and "api_key" not in saved
+    assert "chave-secreta" not in client.get("/api/config").text
+    on_disk = json.loads((client.data_dir / "config.json").read_text())["printers"][0]
+    assert on_disk["api_key"] == "chave-secreta"
+
+    # campo vazio mantém a chave; o estado e os ajustes vêm do Moonraker
+    r = client.put(f"/api/impressoras/{pid}", json={**body, "name": "Voron", "api_key": ""})
+    assert r.status_code == 200 and r.json()["printers"][0]["api_key_set"]
+    klipper.start_print("Benchy.gcode", layers=120, estimated_time=2400)
+    klipper.advance(50, seconds=1200)
+    mon = client.app.state.svc.fleet.get(pid)
+    client.portal.call(mon.poll_once)
+    snap = client.get("/api/estado").json()["printers"][0]
+    assert snap["status"]["state"] == "printing" and snap["status"]["layer"] == 60
+    assert snap["eta"]["source"] == "printer" and snap["eta"]["remaining"] == 1200
+    assert set(snap["adjust"]) == {"nozzle", "bed", "speed", "flow", "fan", "z"}
+    r = client.post(f"/api/impressoras/{pid}/ajustar", json={"kind": "flow", "value": 110})
+    assert r.status_code == 200 and klipper.extrude_factor == 1.1
+
+    # trocar para outro modelo apaga a chave
+    r = client.put(f"/api/impressoras/{pid}", json={"profile": "flashforge-ad5x", "host": "127.0.0.1"})
+    assert not r.json()["printers"][0]["api_key_set"]

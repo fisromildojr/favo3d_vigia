@@ -15,11 +15,11 @@
       <small class="caption">{{ ui["pr.name_hint"] }}</small>
     </label>
 
-    <fieldset class="plain" data-driver="flashforge">
+    <fieldset class="plain" data-driver="flashforge moonraker">
       <div class="row">
         <label class="field grow">
-          <span>{{ ui["pr.host"] }}</span>
-          <input name="host" inputmode="decimal" autocomplete="off" placeholder="192.168.1.31">
+          <span id="pr-host-label">{{ ui["pr.host"] }}</span>
+          <input name="host" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.1.31">
         </label>
         <label class="field narrow">
           <span>{{ ui["pr.port"] }}</span>
@@ -35,6 +35,11 @@
           <small class="caption" id="pr-lan-code-hint">{{ ui["pr.lan_code_hint"] }}</small>
         </label>
       </div>
+      <label class="field" id="pr-moonraker" hidden>
+        <span>{{ ui["pr.api_key"] }}</span>
+        <input name="api_key" type="password" autocomplete="off" spellcheck="false" maxlength="128">
+        <small class="caption" id="pr-api-key-hint">{{ ui["pr.api_key_hint"] }}</small>
+      </label>
     </fieldset>
 
     <fieldset class="plain" data-driver="marlin" hidden>
