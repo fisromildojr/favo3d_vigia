@@ -65,6 +65,10 @@ class PrinterConfig(BaseModel):
     host: str = ""
     port: int = 8899
     api_key: str = ""           # moonraker com login: segredo, nunca sai pela API
+    # driver "bambu" (A1/A1 mini, MQTT 8883): número de série (serial_number) e código de acesso
+    access_code: str = ""       # segredo: nunca sai pela API
+    mqtt_port: int = 8883
+    camera_port: int = 6000     # câmera da impressora (fonte "bambu")
     # modo "Somente LAN" (API HTTP da Flashforge): código de acesso da tela da impressora
     lan_mode: bool = False
     check_code: str = ""        # segredo: nunca sai pela API
@@ -91,6 +95,8 @@ class PrinterConfig(BaseModel):
 
     @property
     def configured(self) -> bool:
+        if self.driver == "bambu":
+            return bool(self.host and self.serial_number and self.access_code)
         return bool(self.serial_port if self.driver == "marlin" else self.host)
 
     def connection_key(self) -> tuple:
@@ -99,6 +105,8 @@ class PrinterConfig(BaseModel):
             return ("marlin", self.serial_port, self.baudrate)
         if self.driver == "moonraker":
             return ("moonraker", self.host, self.port, self.api_key)
+        if self.driver == "bambu":
+            return ("bambu", self.host, self.mqtt_port, self.serial_number, self.access_code)
         if self.lan_mode:
             return ("flashforge-lan", self.host, self.port, self.http_port, self.check_code, self.serial_number)
         return ("flashforge", self.host, self.port)
@@ -106,6 +114,8 @@ class PrinterConfig(BaseModel):
     def connection_label(self) -> str:
         if self.driver == "marlin":
             return self.serial_port
+        if self.driver == "bambu":
+            return self.host
         return f"{self.host}:{self.port}" if self.host else ""
 
 

@@ -3,6 +3,8 @@
 Fontes aceitas em ``CameraConfig.source``:
 - webcam USB: ``/dev/video0`` (ou só ``0``);
 - câmera IP: ``rtsp://...``, ``http://.../stream.mjpg``;
+- ``bambu``: a câmera da própria Bambu Lab A1 (porta 6000); o IP e o código vêm da impressora
+  (``Camera.link``), para o código de acesso nunca ficar na fonte salva;
 - arquivo de vídeo (útil para testes): toca em laço na velocidade configurada.
 
 No Docker o ``/dev`` do computador fica montado em ``/hostdev`` (veja ``app/devices.py``) para que
@@ -14,6 +16,9 @@ from __future__ import annotations
 import glob
 import logging
 import os
+import socket
+import ssl
+import struct
 import threading
 import time
 from pathlib import Path
@@ -30,6 +35,9 @@ SYS_V4L = Path("/sys/class/video4linux")
 STALE_SECONDS = 10.0
 STREAM_MAX_WIDTH = 1280
 STREAM_QUALITY = 75
+
+BAMBU_SOURCE = "bambu"
+BAMBU_CAMERA_PORT = 6000
 
 _ROTATE = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
 
@@ -59,9 +67,73 @@ def _resolve(source: str) -> tuple[object, int | None, bool]:
     return source, None, is_file
 
 
+class BambuCapture:
+    """Câmera das Bambu A1/P1 na porta 6000, com a mesma interface usada do ``cv2.VideoCapture``.
+
+    TLS sem conferir o certificado (é da Bambu e não bate com o IP); o cliente manda 80 bytes
+    (cabeçalho ``<IIII`` 0x40, 0x3000, 0, 0 + usuário ``bblp`` e código de acesso em 32 bytes cada) e a
+    impressora responde em laço com 16 bytes (os 4 primeiros = tamanho) seguidos de um JPEG.
+    """
+
+    def __init__(self, host: str, code: str, port: int = BAMBU_CAMERA_PORT, timeout: float = 10.0):
+        self._sock: ssl.SSLSocket | None = None
+        try:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            raw = socket.create_connection((host, port), timeout=timeout)
+            self._sock = ctx.wrap_socket(raw, server_hostname=host)
+            auth = (struct.pack("<IIII", 0x40, 0x3000, 0, 0) + b"bblp".ljust(32, b"\0")
+                    + code.encode().ljust(32, b"\0"))
+            self._sock.sendall(auth)
+        except (OSError, ssl.SSLError) as e:
+            log.info("câmera da Bambu %s:%s: %s", host, port, e)
+            self.release()
+
+    def isOpened(self) -> bool:  # noqa: N802 (mesma interface do OpenCV)
+        return self._sock is not None
+
+    def _recv(self, n: int) -> bytes | None:
+        buf = bytearray()
+        while len(buf) < n:
+            chunk = self._sock.recv(n - len(buf)) if self._sock else b""
+            if not chunk:
+                return None
+            buf += chunk
+        return bytes(buf)
+
+    def read(self) -> tuple[bool, np.ndarray | None]:
+        try:
+            head = self._recv(16)
+            if not head:
+                return False, None
+            size = struct.unpack("<I", head[:4])[0]
+            if not 0 < size < 10_000_000:
+                return False, None
+            data = self._recv(size)
+        except (OSError, ssl.SSLError):
+            return False, None
+        if not data:
+            return False, None
+        frame = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        return (frame is not None), frame
+
+    def set(self, *_args) -> bool:
+        return False
+
+    def release(self) -> None:
+        sock, self._sock = self._sock, None
+        if sock:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+
 class Camera:
     def __init__(self):
         self.cfg: CameraConfig | None = None
+        self.link: tuple[str, str, int] | None = None   # (IP, código, porta) da Bambu: fonte "bambu"
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._lock = threading.Lock()
@@ -71,13 +143,16 @@ class Camera:
         self._jpeg: dict[tuple, tuple[int, bytes]] = {}  # (qualidade, largura) -> (quadro, bytes)
         self.error = ""
         self.resolution: tuple[int, int] | None = None
+        self._applied_link: tuple[str, str, int] | None = None
 
     # ---- ciclo de vida -------------------------------------------------------------------
     def apply(self, cfg: CameraConfig) -> None:
-        if self.cfg is not None and cfg.model_dump() == self.cfg.model_dump() and self._alive():
+        if (self.cfg is not None and cfg.model_dump() == self.cfg.model_dump() and self._alive()
+                and self.link == self._applied_link):
             return
         self.stop()
         self.cfg = cfg.model_copy()
+        self._applied_link = self.link
         if cfg.enabled and cfg.source.strip():
             self._stop.clear()
             self._thread = threading.Thread(target=self._loop, name="camera", daemon=True)
@@ -100,6 +175,9 @@ class Camera:
 
     # ---- captura ---------------------------------------------------------------------------
     def _open(self, cfg: CameraConfig):
+        if cfg.source.strip() == BAMBU_SOURCE:
+            host, code, port = self._applied_link or ("", "", BAMBU_CAMERA_PORT)
+            return BambuCapture(host, code, port), False
         arg, backend, is_file = _resolve(cfg.source)
         cap = cv2.VideoCapture(arg, backend) if backend is not None else cv2.VideoCapture(arg)
         if backend == cv2.CAP_V4L2:
@@ -128,7 +206,8 @@ class Camera:
         while not self._stop.is_set():
             cap, is_file = self._open(cfg)
             if not cap.isOpened():
-                self.error = f"não foi possível abrir {cfg.source}"
+                self.error = ("não foi possível abrir a câmera da impressora (porta 6000)"
+                              if cfg.source.strip() == BAMBU_SOURCE else f"não foi possível abrir {cfg.source}")
                 cap.release()
                 self._stop.wait(3)
                 continue

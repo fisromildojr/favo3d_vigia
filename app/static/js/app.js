@@ -372,6 +372,11 @@
       const base = block.adjPending[kind] ? block.adjPending[kind].value : adjCurrent(block.adjStatus, kind);
       if (base == null) return;
       let next = Math.min(lim.max, Math.max(lim.min, base + sign * lim.step));
+      if (lim.levels && lim.levels.length) {   // Bambu: só os níveis da impressora
+        const up = lim.levels.filter((v) => v > base + 1e-9);
+        const down = lim.levels.filter((v) => v < base - 1e-9);
+        next = sign > 0 ? (up.length ? up[0] : base) : (down.length ? down[down.length - 1] : base);
+      }
       next = kind === 'z' ? Math.round(next * 1000) / 1000 : Math.round(next);
       if (Math.abs(next - base) < 1e-9) return;
       block.adjPending[kind] = { value: next, at: Date.now() };
@@ -851,7 +856,14 @@
       $('#pr-lan').hidden = !(prof.driver === 'flashforge' && prof.lan_api);
       updateLanUI();
       const klipper = prof.driver === 'moonraker';
+      const bambu = prof.driver === 'bambu';
       $('#pr-moonraker').hidden = !klipper;
+      $('#pr-bambu').hidden = !bambu;
+      $('#pr-port').hidden = bambu;
+      const savedBambu = editingId && printerCfg(editingId);
+      const hasCode = !!(savedBambu && savedBambu.driver === 'bambu' && savedBambu.access_code_set);
+      val(f, 'access_code').placeholder = hasCode ? tr('pr.bambu_code_saved') : '';
+      $('#pr-bambu-code-hint').textContent = hasCode ? tr('pr.bambu_code_keep') : tr('pr.bambu_code_hint');
       $('#pr-host-label').textContent = tr(klipper ? 'pr.host_klipper' : 'pr.host');
       const host = val(f, 'host');
       host.inputMode = klipper ? 'url' : 'decimal';
@@ -896,6 +908,10 @@
       val(f, 'lan_mode').checked = !!(p && p.lan_mode);
       val(f, 'check_code').value = '';
       val(f, 'api_key').value = '';
+      val(f, 'access_code').value = '';
+      val(f, 'serial_number').value = p && p.driver === 'bambu' ? (p.serial_number || '') : '';
+      f.dataset.mqttPort = p && p.mqtt_port ? p.mqtt_port : 8883;
+      f.dataset.cameraPort = p && p.camera_port ? p.camera_port : 6000;
       f.dataset.httpPort = p && p.http_port ? p.http_port : 8898;
       val(f, 'serial_custom').value = '';
       $('#pr-serial').replaceChildren();
@@ -926,6 +942,10 @@
         check_code: val(f, 'check_code').value.trim() || null,
         http_port: Number(f.dataset.httpPort) || 8898,
         api_key: currentProfile().driver === 'moonraker' ? (val(f, 'api_key').value.trim() || null) : null,
+        serial_number: currentProfile().driver === 'bambu' ? val(f, 'serial_number').value.trim().toUpperCase() : '',
+        access_code: currentProfile().driver === 'bambu' ? (val(f, 'access_code').value.trim() || null) : null,
+        mqtt_port: Number(f.dataset.mqttPort) || 8883,
+        camera_port: Number(f.dataset.cameraPort) || 6000,
       };
     }
 
@@ -934,12 +954,18 @@
       if (currentProfile().driver === 'marlin') return b.serial_port ? '' : tr('wiz.need_serial');
       if (!b.host) return tr('wiz.need_host');
       const saved = editingId && printerCfg(editingId);
+      if (currentProfile().driver === 'bambu') {
+        const hasCode = !!(saved && saved.driver === 'bambu' && saved.access_code_set);
+        return b.serial_number && (b.access_code || hasCode) ? '' : tr('pr.bambu_need');
+      }
       if (b.lan_mode && !b.check_code && !(saved && saved.lan_mode && saved.check_code_set)) return tr('pr.lan_need_code');
       return '';
     }
 
     async function savePrinter() {
       const body = printerBody();
+      const before = editingId && printerCfg(editingId);
+      const refreshCameras = !before || before.profile !== body.profile;   // muda a lista (câmera da Bambu)
       if (editingId) {
         cfg = await api('PUT', `/api/impressoras/${editingId}`, body);
       } else {
@@ -951,6 +977,7 @@
       }
       cameraEnabledForEditing();
       renderPrinterList();
+      if (refreshCameras) await selectCamera(editingCam);
     }
 
     async function testPrinter() {
@@ -1051,19 +1078,24 @@
       val(f, 'source').value = '';
       let devices = [];
       try { devices = await api('GET', '/api/camera/dispositivos'); } catch (_) { /* sem webcams */ }
+      const editing = editingId && printerCfg(editingId);
+      if (editing && profileOf(editing.profile).capabilities.camera) {
+        devices.unshift({ source: 'bambu', name: tr('cam.bambu'), builtin: true });
+      }
       const used = new Map();   // webcam -> quem já usa (outra impressora ou outra câmera desta)
       for (const p of cfg.printers) {
         for (const cam of p.cameras) {
           if (cam.id === editingCam || !cam.enabled || !cam.source) continue;
+          if (cam.source === 'bambu' && p.id !== editingId) continue;   // cada Bambu tem a sua
           used.set(cam.source, p.id === editingId ? camName(p, cam) : displayName(p));
         }
       }
       const sel = $('#cam-device');
       const opts = devices.map((d) => {
         const inUse = used.has(d.source) ? ` — ${tr('cam.in_use', { name: used.get(d.source) })}` : '';
-        return new Option(`${d.name} (${d.source})${inUse}`, d.source);
+        return new Option(d.builtin ? `${d.name}${inUse}` : `${d.name} (${d.source})${inUse}`, d.source);
       });
-      if (!devices.length) {
+      if (!devices.some((d) => !d.builtin)) {
         const none = new Option(tr('cam.none_found'), '');
         none.disabled = true;
         opts.push(none);
@@ -1216,7 +1248,8 @@
         name.textContent = displayName(p);
         const sub = document.createElement('span');
         sub.className = 'caption';
-        sub.textContent = [profileOf(p.profile).name, p.driver === 'marlin' ? p.serial_port : `${p.host}:${p.port}`]
+        const where = p.driver === 'marlin' ? p.serial_port : (p.driver === 'bambu' ? p.host : `${p.host}:${p.port}`);
+        sub.textContent = [profileOf(p.profile).name, where]
           .filter(Boolean).join(' · ');
         info.append(name, sub);
         const badge = document.createElement('span');

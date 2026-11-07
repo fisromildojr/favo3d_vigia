@@ -16,6 +16,7 @@ from app.i18n import t
 from app.printer import base, profiles
 from app.printer.flashforge import FlashforgeClient
 from app.printer.flashforge_http import FlashforgeHttpClient
+from app.printer.bambu import BambuClient
 from app.printer.marlin import MarlinClient
 from app.printer.moonraker import MoonrakerClient
 from app.printer.screws import tilt as screw_tilt
@@ -63,6 +64,8 @@ def make_driver(cfg: PrinterConfig) -> base.Driver:
                             after_cancel=profiles.after_cancel(cfg.profile))
     if cfg.driver == "moonraker":
         return MoonrakerClient(cfg.host, cfg.port, cfg.api_key)
+    if cfg.driver == "bambu":
+        return BambuClient(cfg.host, cfg.serial_number, cfg.access_code, cfg.mqtt_port)
     if cfg.lan_mode and cfg.check_code:
         return FlashforgeHttpClient(cfg.host, cfg.check_code, cfg.serial_number, cfg.http_port, cfg.port)
     return FlashforgeClient(cfg.host, cfg.port)
@@ -149,8 +152,10 @@ class PrinterMonitor:
             cam = self.cameras.pop(cid)
             await asyncio.to_thread(cam.stop)
         cams: dict[str, Camera] = {}
+        link = (cfg.host, cfg.access_code, cfg.camera_port) if cfg and cfg.driver == "bambu" else None
         for c in wanted:
             cam = self.cameras.get(c.id) or factory()
+            cam.link = link   # câmera da própria Bambu (fonte "bambu"): IP e código vêm daqui
             await asyncio.to_thread(cam.apply, c)
             cams[c.id] = cam
         self.cameras = cams
@@ -491,6 +496,8 @@ class PrinterMonitor:
         if not (self.status and self.status.active):
             raise base.Refused(f"{self.name} não está imprimindo")
         value = round(float(value), 3) if kind == "z" else float(round(float(value)))
+        if limits.get("levels"):   # Bambu: só os níveis da impressora (o mais perto)
+            value = float(min(limits["levels"], key=lambda lvl: abs(lvl - value)))
         lo, hi = limits["min"], limits["max"]
         if not lo - 1e-9 <= value <= hi + 1e-9:
             raise base.Refused(f"valor fora do limite ({lo} a {hi})")

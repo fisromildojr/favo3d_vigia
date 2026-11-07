@@ -40,6 +40,7 @@ def masked_config(s) -> dict:
         p["driver"] = profiles.driver_of(p["profile"])
         p["check_code_set"] = bool(p.pop("check_code", ""))
         p["api_key_set"] = bool(p.pop("api_key", ""))
+        p["access_code_set"] = bool(p.pop("access_code", ""))
     return cfg
 
 
@@ -112,6 +113,10 @@ class PrinterIn(BaseModel):
     check_code: str | None = Field(None, max_length=32)  # None ou "" = mantém o salvo
     http_port: int = Field(8898, ge=1, le=65535)
     api_key: str | None = Field(None, max_length=128)  # Moonraker; None ou "" = mantém a salva
+    serial_number: str = Field("", max_length=40)       # Bambu (na Flashforge vem sozinho)
+    access_code: str | None = Field(None, max_length=32)  # Bambu; None ou "" = mantém o salvo
+    mqtt_port: int = Field(8883, ge=1, le=65535)
+    camera_port: int = Field(6000, ge=1, le=65535)
 
 
 class PrinterTestIn(PrinterIn):
@@ -156,6 +161,7 @@ def _clean_printer(body: PrinterIn, saved: PrinterConfig | None = None) -> dict:
     data.update(name=body.name.strip(), host=body.host.strip(), serial_port=body.serial_port.strip())
     driver = profiles.driver_of(body.profile)
     data["api_key"] = _api_key(body, saved) if driver == "moonraker" else ""
+    _bambu_fields(body, data, saved, driver)
     if driver == "marlin" and not data["serial_port"]:
         raise HTTPException(400, "escolha a porta USB da impressora")
     if driver == "flashforge" and not data["host"]:
@@ -170,6 +176,26 @@ def _clean_printer(body: PrinterIn, saved: PrinterConfig | None = None) -> dict:
         if not host:
             raise HTTPException(400, "informe o endereço do Klipper (IP ou nome, como mainsailos.local)")
     return data
+
+
+def _bambu_fields(body: PrinterIn, data: dict, saved: PrinterConfig | None, driver: str) -> None:
+    """Bambu: IP, número de série e código de acesso (vazio mantém o salvo; nunca volta pela API)."""
+    if driver != "bambu":
+        data["access_code"] = ""
+        return
+    if not data["host"]:
+        raise HTTPException(400, "informe o IP da impressora")
+    serial = body.serial_number.strip().upper()
+    if not serial or not serial.isalnum():
+        raise HTTPException(400, "informe o número de série da impressora (aparece na tela, em Configurações)")
+    code = (body.access_code or "").strip()
+    if not code and saved and saved.driver == "bambu":
+        code = saved.access_code
+    if not code:
+        raise HTTPException(400, "informe o código de acesso (aparece na tela da impressora, em Configurações › Rede)")
+    if any(ch.isspace() for ch in code):
+        raise HTTPException(400, "o código de acesso não tem espaços")
+    data.update(serial_number=serial, access_code=code)
 
 
 def _api_key(body: PrinterIn, saved: PrinterConfig | None) -> str:

@@ -16,6 +16,7 @@ dependencies = [
     "opencv-python-headless>=4.10",
     "pyserial>=3.5",
     "imageio-ffmpeg>=0.5",
+    "aiomqtt>=2.3",
 ]
 
 [dependency-groups]

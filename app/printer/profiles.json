@@ -1,5 +1,5 @@
 {
-  "_comment": "Perfis de impressora. Para contribuir com um modelo novo, copie um parecido e ajuste. driver: flashforge (rede, TCP 8899), marlin (USB) ou moonraker (Klipper pela API do Moonraker, porta 7125). usb_ids: VID:PID do chip USB, usados para sugerir a porta. after_cancel (marlin): comandos mandados uma vez depois que um cancelamento pelo Vigia terminou (arquivo fechado e impressora livre), por exemplo para a tela da impressora sair da impressão. adjust: ajustes durante a impressão que o modelo aceita (nozzle, bed, speed, flow, fan, z), com min, max e step; só entre aqui o que foi testado na máquina. calibrate (marlin): calibrações que rodam sozinhas pelo painel: leveling (G28+G29, needs_cap exige o recurso no M115), pid_nozzle e pid_bed (temperatura padrão e limites). bed_screws: parafusos da mesa para a sugestão de ajuste (posições em mm, passo da rosca e a área que a malha cobre). lan_api (flashforge): o modelo tem a API HTTP do modo Somente LAN (porta 8898, código de acesso); lan_api.adjust são os ajustes que entram quando o modo está ligado.",
+  "_comment": "Perfis de impressora. Para contribuir com um modelo novo, copie um parecido e ajuste. driver: flashforge (rede, TCP 8899), marlin (USB) moonraker (Klipper pela API do Moonraker, porta 7125) ou bambu (Bambu Lab pela rede local: MQTT 8883 com número de série e código de acesso; Modo Desenvolvedor para comandos). usb_ids: VID:PID do chip USB, usados para sugerir a porta. after_cancel (marlin): comandos mandados uma vez depois que um cancelamento pelo Vigia terminou (arquivo fechado e impressora livre), por exemplo para a tela da impressora sair da impressão. adjust: ajustes durante a impressão que o modelo aceita (nozzle, bed, speed, flow, fan, z), com min, max e step; só entre aqui o que foi testado na máquina. calibrate (marlin): calibrações que rodam sozinhas pelo painel: leveling (G28+G29, needs_cap exige o recurso no M115), pid_nozzle e pid_bed (temperatura padrão e limites). bed_screws: parafusos da mesa para a sugestão de ajuste (posições em mm, passo da rosca e a área que a malha cobre). lan_api (flashforge): o modelo tem a API HTTP do modo Somente LAN (porta 8898, código de acesso); lan_api.adjust são os ajustes que entram quando o modo está ligado. adjust.speed.levels: valores permitidos de velocidade (Bambu: os 4 níveis); o painel pula de nível em nível.",
   "profiles": [
     {
       "id": "flashforge-ad5x",
@@ -299,6 +299,92 @@
           "min": -0.3,
           "max": 0.3,
           "step": 0.01
+        }
+      }
+    },
+    {
+      "id": "bambu-a1",
+      "name": "Bambu Lab A1",
+      "driver": "bambu",
+      "defaults": {},
+      "capabilities": {
+        "light": false,
+        "layers": true,
+        "camera": true
+      },
+      "hint": {
+        "pt-BR": "O IP, o número de série e o código de acesso aparecem na tela da impressora (Configurações › Rede e Configurações › Dispositivo). Dica: fixe esse IP no roteador.",
+        "en": "The IP, serial number and access code are on the printer screen (Settings › Network and Settings › Device). Tip: reserve that IP on your router."
+      },
+      "adjust": {
+        "nozzle": {
+          "min": 180,
+          "max": 300,
+          "step": 5
+        },
+        "bed": {
+          "min": 0,
+          "max": 100,
+          "step": 5
+        },
+        "speed": {
+          "min": 50,
+          "max": 166,
+          "step": 1,
+          "levels": [
+            50,
+            100,
+            124,
+            166
+          ]
+        },
+        "fan": {
+          "min": 0,
+          "max": 100,
+          "step": 10
+        }
+      }
+    },
+    {
+      "id": "bambu-a1-mini",
+      "name": "Bambu Lab A1 mini",
+      "driver": "bambu",
+      "defaults": {},
+      "capabilities": {
+        "light": false,
+        "layers": true,
+        "camera": true
+      },
+      "hint": {
+        "pt-BR": "O IP, o número de série e o código de acesso aparecem na tela da impressora (Configurações › Rede e Configurações › Dispositivo). Dica: fixe esse IP no roteador.",
+        "en": "The IP, serial number and access code are on the printer screen (Settings › Network and Settings › Device). Tip: reserve that IP on your router."
+      },
+      "adjust": {
+        "nozzle": {
+          "min": 180,
+          "max": 300,
+          "step": 5
+        },
+        "bed": {
+          "min": 0,
+          "max": 80,
+          "step": 5
+        },
+        "speed": {
+          "min": 50,
+          "max": 166,
+          "step": 1,
+          "levels": [
+            50,
+            100,
+            124,
+            166
+          ]
+        },
+        "fan": {
+          "min": 0,
+          "max": 100,
+          "step": 10
         }
       }
     }

@@ -2,6 +2,15 @@
 
 ## Não lançado
 
+- **Bambu Lab A1 e A1 mini** (spec `12_bambu`): pela rede local (MQTT 8883 com número de série e código
+  de acesso, que nunca volta pela API), com estado, progresso, camada, temperaturas e tempo restante da
+  impressora. Com o Modo Somente LAN + Modo Desenvolvedor: pausar, retomar, cancelar e ajustar bico,
+  mesa, ventoinha e velocidade nos 4 níveis da Bambu (o painel pula de nível em nível); sem eles, a
+  recusa da impressora aparece como erro. Nova fonte de câmera **Câmera da impressora (Bambu)** (porta
+  6000), usada no painel, no Telegram e no timelapse. A1 falsa para testes (`python -m tests.fake_bambu`).
+  Nova dependência: `aiomqtt`.
+- Configurações: depois de salvar uma impressora nova (ou trocar o modelo), a lista de câmeras se
+  atualiza sem recarregar a página.
 - **Impressoras Klipper pelo Moonraker** (spec `11_klipper`): novo modelo "Klipper (Moonraker)", com
   endereço (IP ou nome), porta 7125 e chave de API opcional (nunca volta pela API). Estado, progresso,
   camada (do `SET_PRINT_STATS_INFO` ou pela altura), temperaturas, tempo restante pelo tempo do

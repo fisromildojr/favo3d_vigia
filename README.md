@@ -1,15 +1,17 @@
 # Favo 3D Vigia
 
 Câmera não oficial e assistente local para impressoras 3D: **Flashforge pela rede** (AD5X,
-Adventurer 5M / 5M Pro), **Klipper pela rede** (qualquer uma com Moonraker: Mainsail ou Fluidd) e
-**Marlin pelo USB** (Creality Ender 3 V3 SE e afins), várias ao mesmo tempo.
+Adventurer 5M / 5M Pro), **Klipper pela rede** (qualquer uma com Moonraker: Mainsail ou Fluidd),
+**Bambu Lab pela rede** (A1 e A1 mini, com a câmera delas) e **Marlin pelo USB** (Creality Ender 3 V3 SE
+e afins), várias ao mesmo tempo.
 Faz parte da linha **Favo 3D** de ferramentas para quem imprime em 3D.
 
 - **Painel no navegador** (computador ou celular): um bloco por impressora, com imagem ao vivo,
   progresso, tempo restante e hora do fim, temperaturas, pausar, retomar, cancelar e luz (quando a
   impressora tem).
-- **Qualquer câmera**, uma por impressora: webcam USB ligada ao computador ou câmera IP (RTSP/MJPEG).
-- **Ajustes durante a impressão**: temperatura do bico e da mesa e, nas Marlin e Klipper, velocidade,
+- **Qualquer câmera**, até 4 por impressora: webcam USB ligada ao computador, câmera IP (RTSP/MJPEG) ou
+  a câmera da própria Bambu Lab A1.
+- **Ajustes durante a impressão**: temperatura do bico e da mesa e, conforme a impressora, velocidade,
   fluxo, ventoinha e ajuste fino do Z, pelo painel ou pelo Telegram (`/ajustar bico 215`).
 - **Calibração** (Ender 3 V3 SE e Marlin): nivelamento da mesa com a malha em cores e calibração de
   temperatura do bico e da mesa, com a impressora parada.
@@ -23,8 +25,8 @@ Faz parte da linha **Favo 3D** de ferramentas para quem imprime em 3D.
 
 ## Instalação
 
-Precisa de Docker com o plugin Compose, num computador na mesma rede das impressoras Flashforge e
-Klipper e/ou ligado pelo USB às impressoras Marlin.
+Precisa de Docker com o plugin Compose, num computador na mesma rede das impressoras Flashforge,
+Klipper e Bambu Lab e/ou ligado pelo USB às impressoras Marlin.
 
 ```bash
 git clone https://github.com/fisromildojr/favo3d_vigia.git favo3d-vigia
@@ -91,6 +93,7 @@ use 1280×720.
 | Flashforge Adventurer 5M / 5M Pro | Rede, TCP 8899 | Mesmo protocolo; não testada |
 | Creality Ender 3 V3 SE (firmware Creality 1.0.9) | USB, 115200 baud | Testada: status, temperaturas, pausar, retomar e cancelar |
 | Klipper com Moonraker (Voron, Ender/Sovol/Anycubic com Klipper, Mainsail, Fluidd) | Rede, HTTP 7125 | Testada com um Moonraker simulado; falta uma impressora real |
+| Bambu Lab A1 e A1 mini | Rede, MQTT 8883 + câmera 6000 | Testada com uma A1 simulada; falta uma impressora real |
 | Outras com Marlin 2 (Ender 3/5, Anycubic, Sovol…) | USB | Perfil genérico; não testadas |
 
 **Flashforge:** o Vigia usa o protocolo de rede na porta 8899, o mesmo de fatiadores e apps de
@@ -111,6 +114,16 @@ foto por camada sem mexer no fatiador. Se o Moonraker pedir login, informe a cha
 do computador do Vigia em `trusted_clients` (seção `[authorization]` do `moonraker.conf`). Luz,
 macros, envio de arquivos e calibração continuam no Mainsail/Fluidd. Impressoras com Klipper fechado
 (AD5X, Creality K1 sem root) não têm Moonraker e não entram aqui.
+
+**Bambu Lab A1 e A1 mini:** informe o IP, o número de série e o código de acesso, que aparecem na tela
+da impressora (Configurações › Rede e › Dispositivo). O Vigia conversa com ela pela rede local, sem a
+nuvem da Bambu, e mostra estado, progresso, camada, temperaturas e o tempo restante que ela calcula. Na
+câmera, escolha **Câmera da impressora (Bambu)**: não precisa de webcam. Para **pausar, retomar,
+cancelar e ajustar** (bico, mesa, ventoinha e velocidade nos 4 níveis da Bambu), ligue na impressora o
+**Modo Somente LAN** e o **Modo Desenvolvedor** (Configurações › Rede); sem eles, os firmwares desde 2025
+só deixam o Vigia acompanhar. Com o Somente LAN, o app Bambu Handy e a nuvem deixam de acessar a
+impressora; o Bambu Studio e o Orca continuam pela rede. AMS, envio de arquivos e luz ficam no Bambu
+Studio. O protocolo não é oficial (documentado pela comunidade) e pode mudar com o firmware.
 
 **Marlin pelo USB:** você continua imprimindo pelo **cartão SD**, como sempre. O Vigia acompanha a
 impressão (progresso, arquivo, temperaturas) e pode pausar (`M25`), retomar (`M24`) e cancelar
@@ -137,7 +150,8 @@ a impressão termina (ou é cancelada), monta um vídeo MP4 (H.264) que toca no 
 no Telegram. Os 30 vídeos mais recentes de cada impressora ficam no volume (`/data/timelapse`); os mais
 antigos são apagados sozinhos, e o Vigia não grava com menos de 1 GB livre.
 
-- **Flashforge (AD5X, Adventurer 5M) e Klipper:** a impressora informa a camada; não precisa fazer nada.
+- **Flashforge (AD5X, Adventurer 5M), Klipper e Bambu Lab:** a impressora informa a camada; não precisa
+  fazer nada.
 - **Ender 3 V3 SE e outras Marlin pelo USB:** a impressora não informa a camada. Coloque no G-code de
   troca de camada do perfil dela no fatiador a linha
 
@@ -165,6 +179,7 @@ Sem impressora por perto, use as impressoras falsas (simulam uma impressão de 5
 uv run python -m tests.fake_printer --port 8899 --print "Teste.3mf" --seconds 300   # Flashforge
 uv run python -m tests.fake_marlin --print "Teste.gcode" --seconds 300              # Marlin; mostra a porta (/dev/pts/N)
 uv run python -m tests.fake_moonraker --port 7125 --print "Teste.gcode" --seconds 300  # Klipper
+uv run python -m tests.fake_bambu --port 8883 --print "Benchy" --seconds 300           # Bambu A1 (mostra série e código)
 ```
 
 O projeto segue **Spec-Driven Development**: comece por [`specs/README.md`](specs/README.md) e
@@ -174,7 +189,7 @@ O projeto segue **Spec-Driven Development**: comece por [`specs/README.md`](spec
 
 O painel não tem senha nesta versão: use-o só na rede de casa, e não exponha a porta na internet.
 Pedidos de outro site aberto no navegador são recusados (checagem de `Origin`). O token do Telegram,
-o código de acesso das Flashforge e a chave de API do Moonraker ficam no volume com permissão `600` e
+os códigos de acesso das Flashforge e Bambu e a chave de API do Moonraker ficam no volume com permissão `600` e
 nunca são devolvidos pela API.
 
 ## Licença
@@ -199,7 +214,8 @@ peças). Em troca, quem distribuir uma versão modificada, ou oferecê-la a outr
 
 **Favo 3D Vigia** is an unofficial camera and local assistant for 3D printers: Flashforge over the
 network (AD5X, Adventurer 5M), Klipper over the network (any printer with Moonraker: Mainsail or
-Fluidd) and Marlin over USB (Creality Ender 3 V3 SE and similar), several at once. Live dashboard (progress, time left, pause, resume, cancel, light), up to 4 USB or IP cameras per printer (grid or
+Fluidd), Bambu Lab A1 / A1 mini over the local network (with their built-in camera; LAN Only + Developer
+Mode needed to pause and adjust) and Marlin over USB (Creality Ender 3 V3 SE and similar), several at once. Live dashboard (progress, time left, pause, resume, cancel, light), up to 4 USB or IP cameras per printer (grid or
 one at a time), and Telegram
 alerts with photos and commands. Optional Flashforge LAN-only mode (printer API with the access code)
 adds printer-side time left and speed, fan and Z adjustments on the AD5X. USB printers keep printing from the SD card; Vigia only follows and

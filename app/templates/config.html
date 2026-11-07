@@ -15,13 +15,13 @@
       <small class="caption">{{ ui["pr.name_hint"] }}</small>
     </label>
 
-    <fieldset class="plain" data-driver="flashforge moonraker">
+    <fieldset class="plain" data-driver="flashforge moonraker bambu">
       <div class="row">
         <label class="field grow">
           <span id="pr-host-label">{{ ui["pr.host"] }}</span>
           <input name="host" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.1.31">
         </label>
-        <label class="field narrow">
+        <label class="field narrow" id="pr-port">
           <span>{{ ui["pr.port"] }}</span>
           <input name="port" type="number" min="1" max="65535" value="8899">
         </label>
@@ -34,6 +34,18 @@
           <input name="check_code" type="password" autocomplete="off" spellcheck="false" maxlength="32">
           <small class="caption" id="pr-lan-code-hint">{{ ui["pr.lan_code_hint"] }}</small>
         </label>
+      </div>
+      <div id="pr-bambu" hidden>
+        <label class="field">
+          <span>{{ ui["pr.bambu_serial"] }}</span>
+          <input name="serial_number" autocomplete="off" spellcheck="false" maxlength="40" placeholder="03919C4...">
+        </label>
+        <label class="field">
+          <span>{{ ui["pr.bambu_code"] }}</span>
+          <input name="access_code" type="password" autocomplete="off" spellcheck="false" maxlength="32">
+          <small class="caption" id="pr-bambu-code-hint">{{ ui["pr.bambu_code_hint"] }}</small>
+        </label>
+        <p class="hint">{{ ui["pr.bambu_dev_hint"] }}</p>
       </div>
       <label class="field" id="pr-moonraker" hidden>
         <span>{{ ui["pr.api_key"] }}</span>

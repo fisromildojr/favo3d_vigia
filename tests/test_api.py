@@ -119,7 +119,7 @@ def test_usb_printer_end_to_end(client, marlin):
     r = client.post("/api/impressoras/testar", json={**body, "id": pid})  # reaproveita a porta aberta
     assert r.status_code == 200 and r.json()["status"]["state"] == "paused"
     snap = client.get("/api/estado").json()["printers"][0]
-    assert snap["driver"] == "marlin" and snap["capabilities"] == {"light": False, "layers": False}
+    assert snap["driver"] == "marlin" and snap["capabilities"] == {"light": False, "layers": False, "camera": False}
 
 
 def test_same_usb_port_or_webcam_cannot_be_shared(client, marlin, printer):
@@ -463,3 +463,62 @@ def test_klipper_printer_with_api_key(client, klipper):
     # trocar para outro modelo apaga a chave
     r = client.put(f"/api/impressoras/{pid}", json={"profile": "flashforge-ad5x", "host": "127.0.0.1"})
     assert not r.json()["printers"][0]["api_key_set"]
+
+
+# ---- Bambu Lab (spec 12) ----------------------------------------------------------------------
+@pytest.fixture
+def bambu():
+    from tests.fake_bambu import FakeBambu
+    fake = FakeBambu()
+    fake.start_in_thread()
+    yield fake
+    fake.stop_thread()
+
+
+def test_bambu_printer_with_access_code(client, bambu):
+    body = {"profile": "bambu-a1-mini", "host": "127.0.0.1", "mqtt_port": bambu.port,
+            "camera_port": bambu.camera_port}
+    r = client.post("/api/impressoras", json=body)
+    assert r.status_code == 400 and "número de série" in r.json()["detail"]
+    r = client.post("/api/impressoras", json={**body, "serial_number": bambu.serial})
+    assert r.status_code == 400 and "código de acesso" in r.json()["detail"]
+    r = client.post("/api/impressoras/testar", json={**body, "serial_number": bambu.serial, "access_code": "0000"})
+    assert r.status_code == 400 and "recusou o código" in r.json()["detail"]
+    full = {**body, "serial_number": bambu.serial.lower(), "access_code": bambu.code}
+    r = client.post("/api/impressoras/testar", json=full)
+    assert r.status_code == 200, r.text
+    assert r.json()["info"]["name"] == "Bambu Lab A1 mini" and r.json()["status"]["state"] == "ready"
+
+    pid = add(client, **full)
+    saved = client.get("/api/config").json()["printers"][0]
+    assert (saved["driver"], saved["serial_number"]) == ("bambu", bambu.serial)
+    assert saved["access_code_set"] and "access_code" not in saved
+    assert bambu.code not in client.get("/api/config").text
+    on_disk = json.loads((client.data_dir / "config.json").read_text())["printers"][0]
+    assert on_disk["access_code"] == bambu.code
+
+    # campo vazio mantém o código; câmera da impressora sem expor o código
+    r = client.put(f"/api/impressoras/{pid}", json={**full, "name": "A1 mini", "access_code": ""})
+    assert r.status_code == 200 and r.json()["printers"][0]["access_code_set"]
+    r = client.post(f"/api/impressoras/{pid}/cameras", json={"enabled": True, "source": "bambu"})
+    assert r.status_code == 200, r.text
+    assert bambu.code not in client.get("/api/config").text and bambu.code not in client.get("/api/estado").text
+
+    bambu.call(bambu.start_print, "Benchy", 120, 30)
+    mon = client.app.state.svc.fleet.get(pid)
+    for _ in range(20):
+        client.portal.call(mon.poll_once)
+        if mon.status and mon.status.state == "printing":
+            break
+    snap = client.get("/api/estado").json()["printers"][0]
+    assert snap["status"]["state"] == "printing" and snap["eta"]["source"] == "printer"
+    assert snap["adjust"]["speed"]["levels"] == [50, 100, 124, 166]
+    r = client.post(f"/api/impressoras/{pid}/ajustar", json={"kind": "speed", "value": 124})
+    assert r.status_code == 200 and bambu.state["spd_lvl"] == 3
+    bambu.dev_mode = False
+    r = client.post(f"/api/impressoras/{pid}/pausar")
+    assert r.status_code == 502 and "Modo Desenvolvedor" in r.json()["detail"]
+
+    # trocar para outro modelo apaga o código
+    r = client.put(f"/api/impressoras/{pid}", json={"profile": "flashforge-ad5x", "host": "127.0.0.1"})
+    assert not r.json()["printers"][0]["access_code_set"]

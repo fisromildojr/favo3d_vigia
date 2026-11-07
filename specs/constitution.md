@@ -24,7 +24,8 @@ explicitamente no `design.md`, com o motivo, e atualizar este arquivo.
 - **Nada de serviço externo obrigatório.** O Telegram é opcional; a IA roda local.
 - Cada impressora é controlada por um **driver** em `app/printer/` (`flashforge`: TCP 8899, ou a
   API HTTP 8898 quando o usuário liga o modo Somente LAN e informa o código; `marlin`: USB serial;
-  `moonraker`: Klipper pela API HTTP do Moonraker, porta 7125), sem root nem firmware modificado. Esses módulos não dependem de FastAPI nem
+  `moonraker`: Klipper pela API HTTP do Moonraker, porta 7125; `bambu`: Bambu Lab pelo MQTT local 8883,
+  com Modo Somente LAN + Desenvolvedor para comandos), sem root nem firmware modificado. Esses módulos não dependem de FastAPI nem
   de banco. Modelos novos entram como **perfil** em `app/printer/profiles.json`.
 - Impressora USB: o Vigia **acompanha** a impressão do cartão SD; nunca é ele que manda o G-code, para
   a impressão não depender do computador.
@@ -49,7 +50,8 @@ explicitamente no `design.md`, com o motivo, e atualizar este arquivo.
 
 - O painel é para a rede local. POST/PUT/DELETE com `Origin` de outro site são recusados.
 - O token do Telegram nunca sai pela API (só `token_set` e os 4 últimos caracteres), nem o código de
-  acesso das impressoras (só `check_code_set`), nem a chave de API do Moonraker (só `api_key_set`); o
+  acesso das impressoras (só `check_code_set`), nem a chave de API do Moonraker (só `api_key_set`), nem o código da Bambu (só
+  `access_code_set`; a câmera da Bambu recebe o código do monitor e a fonte salva é só `bambu`); o
   `config.json` tem permissão `600`.
 - Só chats **pareados** (código de 6 dígitos, uso único, bloqueio após 5 erros) recebem avisos e dão
   comandos.

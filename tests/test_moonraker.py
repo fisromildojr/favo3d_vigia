@@ -191,7 +191,7 @@ async def test_monitor_events_eta_and_adjust(fake, tmp_path):
     mon = PrinterMonitor(store, p.id, events)
     try:
         assert set(mon.adjustments) == {"nozzle", "bed", "speed", "flow", "fan", "z"}
-        assert mon.capabilities == {"light": False, "layers": True}
+        assert mon.capabilities == {"light": False, "layers": True, "camera": False}
         await mon.poll_once()
         assert mon.info.name == "voron-falsa"
         fake.start_print("Vaso.gcode", estimated_time=3600)

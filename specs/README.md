@@ -18,3 +18,4 @@ o *como* (`design.md`) e o *passo a passo* (`tasks.md`) escritos aqui. Novas spe
 | `09_tempo_restante` | Tempo restante e hora do fim no painel e no Telegram | Implementada; falta conferir numa impressão real |
 | `10_somente_lan` | Modo Somente LAN da Flashforge: API 8898 com código, tempo da impressora, velocidade/ventoinha/Z na AD5X | Implementada; falta testar na AD5X |
 | `11_klipper` | Impressoras Klipper pelo Moonraker: estado, pausa, ajustes, camada e tempo restante | Implementada; falta testar numa impressora real |
+| `12_bambu` | Bambu Lab A1 e A1 mini: MQTT local, câmera da impressora, pausa e ajustes | Implementada; falta testar numa A1 real |

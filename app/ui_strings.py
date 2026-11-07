@@ -144,8 +144,8 @@ UI: dict[str, tuple[str, str]] = {
     "panel.printers": ("Impressoras", "Printers"),
     "panel.no_printers": ("Nenhuma impressora cadastrada", "No printers yet"),
     "panel.no_printers_hint": (
-        "Adicione sua impressora em Configurações: Flashforge ou Klipper pela rede, ou Marlin (Ender e companhia) pelo USB.",
-        "Add your printer under Settings: Flashforge or Klipper over the network, or Marlin (Ender and friends) over USB.",
+        "Adicione sua impressora em Configurações: Flashforge, Klipper ou Bambu Lab pela rede, ou Marlin (Ender e companhia) pelo USB.",
+        "Add your printer under Settings: Flashforge, Klipper or Bambu Lab over the network, or Marlin (Ender and friends) over USB.",
     ),
     "panel.nozzle": ("Bico", "Nozzle"),
     "panel.bed": ("Mesa", "Bed"),
@@ -271,10 +271,27 @@ UI: dict[str, tuple[str, str]] = {
     "pr.api_key_saved": ("chave salva", "key saved"),
     "pr.api_key_keep": ("Chave salva. Deixe em branco para manter, ou digite outra.",
                         "Key saved. Leave blank to keep it, or type a new one."),
+    "pr.bambu_serial": ("Número de série", "Serial number"),
+    "pr.bambu_code": ("Código de acesso", "Access code"),
+    "pr.bambu_code_hint": ("Na tela da impressora, em Configurações › Rede (WLAN).",
+                           "On the printer screen, under Settings › Network (WLAN)."),
+    "pr.bambu_code_saved": ("código salvo", "code saved"),
+    "pr.bambu_code_keep": ("Código salvo. Deixe em branco para manter, ou digite outro.",
+                           "Code saved. Leave blank to keep it, or type a new one."),
+    "pr.bambu_dev_hint": (
+        "Para o Vigia pausar, cancelar e ajustar, ligue na impressora o Modo Somente LAN e o Modo "
+        "Desenvolvedor (Configurações › Rede). Sem eles, ela só informa o estado. Com o Somente LAN, o app "
+        "Bambu Handy e a nuvem deixam de acessar a impressora; o Bambu Studio e o Orca continuam pela rede.",
+        "For Vigia to pause, cancel and adjust, turn on LAN Only Mode and Developer Mode on the printer "
+        "(Settings › Network). Without them it only reports its status. In LAN Only Mode the Bambu Handy app "
+        "and the cloud can no longer reach the printer; Bambu Studio and Orca still work over the network."),
+    "pr.bambu_need": ("Informe o número de série e o código de acesso da impressora.",
+                      "Enter the printer's serial number and access code."),
+    "cam.bambu": ("Câmera da impressora (Bambu)", "Printer camera (Bambu)"),
     "pr.lan_need_code": ("Informe o código de acesso da impressora.", "Enter the printer's access code."),
     "pr.list_hint": (
-        "Cada impressora tem sua conexão e sua câmera. Flashforge e Klipper conversam pela rede; Ender e outras Marlin, pelo USB.",
-        "Each printer has its own connection and camera. Flashforge and Klipper talk over the network; Ender and other Marlin printers over USB.",
+        "Cada impressora tem sua conexão e sua câmera. Flashforge, Klipper e Bambu Lab conversam pela rede; Ender e outras Marlin, pelo USB.",
+        "Each printer has its own connection and camera. Flashforge, Klipper and Bambu Lab talk over the network; Ender and other Marlin printers over USB.",
     ),
     "pr.add": ("Adicionar impressora", "Add printer"),
     "pr.new_title": ("Nova impressora", "New printer"),
