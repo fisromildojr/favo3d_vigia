@@ -6,7 +6,7 @@ explicitamente no `design.md`, com o motivo, e atualizar este arquivo.
 ## 1. Produto
 
 - O Vigia é a **câmera não oficial e o assistente local** de impressoras 3D: Flashforge pela rede
-  (AD5X, Adventurer 5M/5M Pro) e Marlin pelo USB (Ender 3 V3 SE e afins), várias ao mesmo tempo:
+  (AD5X, Adventurer 5M/5M Pro, Creator 5) e Marlin pelo USB (Ender 3 V3 SE e afins), várias ao mesmo tempo:
   painel ao vivo, controle, avisos, timelapse e detecção de falhas por IA.
 - É um produto da linha **Favo 3D** e segue a marca dela (`docs/marca/tipografia.md`): títulos em
   Sora, texto em Inter, wordmark sempre pelo arquivo `app/static/brand/favo-logo.png` (sobre placa

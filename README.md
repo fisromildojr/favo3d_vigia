@@ -1,7 +1,7 @@
 # Favo 3D Vigia
 
 Câmera não oficial e assistente local para impressoras 3D: **Flashforge pela rede** (AD5X,
-Adventurer 5M / 5M Pro), **Klipper pela rede** (qualquer uma com Moonraker: Mainsail ou Fluidd),
+Adventurer 5M / 5M Pro, Creator 5), **Klipper pela rede** (qualquer uma com Moonraker: Mainsail ou Fluidd),
 **Bambu Lab pela rede** (A1 e A1 mini, com a câmera delas) e **Marlin pelo USB** (Creality Ender 3 V3 SE
 e afins), várias ao mesmo tempo.
 Faz parte da linha **Favo 3D** de ferramentas para quem imprime em 3D.
@@ -91,6 +91,7 @@ use 1280×720.
 |---|---|---|
 | Flashforge AD5X (firmware 3.1.8) | Rede, TCP 8899 ou API 8898 (Somente LAN) | Testada: status, luz. Pausar/retomar/cancelar testados só com ela parada. Modo Somente LAN ainda não testado na máquina |
 | Flashforge Adventurer 5M / 5M Pro | Rede, TCP 8899 | Mesmo protocolo; não testada |
+| Flashforge Creator 5 | Rede, TCP 8899 | Mesmo protocolo; não testada. Com 4 cabeças, o painel mostra a temperatura do T0 |
 | Creality Ender 3 V3 SE (firmware Creality 1.0.9) | USB, 115200 baud | Testada: status, temperaturas, pausar, retomar e cancelar |
 | Klipper com Moonraker (Voron, Ender/Sovol/Anycubic com Klipper, Mainsail, Fluidd) | Rede, HTTP 7125 | Testada com um Moonraker simulado; falta uma impressora real |
 | Bambu Lab A1 e A1 mini | Rede, MQTT 8883 + câmera 6000 | Testada com uma A1 simulada; falta uma impressora real |
@@ -150,7 +151,7 @@ a impressão termina (ou é cancelada), monta um vídeo MP4 (H.264) que toca no 
 no Telegram. Os 30 vídeos mais recentes de cada impressora ficam no volume (`/data/timelapse`); os mais
 antigos são apagados sozinhos, e o Vigia não grava com menos de 1 GB livre.
 
-- **Flashforge (AD5X, Adventurer 5M), Klipper e Bambu Lab:** a impressora informa a camada; não precisa
+- **Flashforge (AD5X, Adventurer 5M, Creator 5), Klipper e Bambu Lab:** a impressora informa a camada; não precisa
   fazer nada.
 - **Ender 3 V3 SE e outras Marlin pelo USB:** a impressora não informa a camada. Coloque no G-code de
   troca de camada do perfil dela no fatiador a linha
@@ -213,7 +214,7 @@ peças). Em troca, quem distribuir uma versão modificada, ou oferecê-la a outr
 ## English
 
 **Favo 3D Vigia** is an unofficial camera and local assistant for 3D printers: Flashforge over the
-network (AD5X, Adventurer 5M), Klipper over the network (any printer with Moonraker: Mainsail or
+network (AD5X, Adventurer 5M, Creator 5), Klipper over the network (any printer with Moonraker: Mainsail or
 Fluidd), Bambu Lab A1 / A1 mini over the local network (with their built-in camera; LAN Only + Developer
 Mode needed to pause and adjust) and Marlin over USB (Creality Ender 3 V3 SE and similar), several at once. Live dashboard (progress, time left, pause, resume, cancel, light), up to 4 USB or IP cameras per printer (grid or
 one at a time), and Telegram

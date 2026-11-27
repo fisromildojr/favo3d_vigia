@@ -151,6 +151,9 @@ def test_profiles_and_serial_ports(client):
     ender = next(p for p in profiles if p["id"] == "creality-ender-3-v3-se")
     assert ender["driver"] == "marlin" and ender["defaults"]["baudrate"] == 115200
     assert "cartão SD" in ender["hint"]
+    c5 = next(p for p in profiles if p["id"] == "flashforge-creator-5")
+    assert c5["name"] == "Flashforge Creator 5" and c5["driver"] == "flashforge"
+    assert c5["defaults"]["port"] == 8899 and not c5["lan_api"]
     assert isinstance(client.get("/api/portas-seriais").json(), list)
 
 

@@ -77,6 +77,35 @@
       }
     },
     {
+      "id": "flashforge-creator-5",
+      "name": "Flashforge Creator 5",
+      "driver": "flashforge",
+      "defaults": {
+        "port": 8899
+      },
+      "capabilities": {
+        "light": true,
+        "layers": true
+      },
+      "hint": {
+        "pt-BR": "O IP aparece na tela da impressora, em Configurações › Rede. Dica: fixe esse IP no roteador.",
+        "en": "The IP is on the printer screen, under Settings › Network. Tip: reserve that IP on your router."
+      },
+      "adjust": {
+        "nozzle": {
+          "min": 180,
+          "max": 320,
+          "step": 5
+        },
+        "bed": {
+          "min": 0,
+          "max": 110,
+          "step": 5
+        }
+      },
+      "_adjust": "Limites dos perfis de filamento @FF C5 do OrcaSlicer 2.4.2 (bico até 320 °C no PAHT-CF/PPS-CF, mesa até 110 °C). Ainda não testada na máquina; com 4 cabeças, a temperatura mostrada é a do T0 (~M105)."
+    },
+    {
       "id": "creality-ender-3-v3-se",
       "name": "Creality Ender 3 V3 SE",
       "driver": "marlin",
