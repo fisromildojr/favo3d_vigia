@@ -5,11 +5,14 @@ aparece na tela da impressora). A resposta vem sempre com HTTP 200; o resultado 
 0 = ok, 1 = código errado, -2 = "Somente LAN" desligado, -1 = parâmetros errados.
 
 Referência: documentação da comunidade (github.com/Parallel-7/flashforge-api-docs, AD5X 1.2.1).
-O número de série e as temperaturas continuam pelo protocolo antigo (TCP 8899), que segue respondendo
-com o "Somente LAN" ligado. Este módulo não depende de FastAPI nem de banco.
+Na AD5X, o número de série e as temperaturas continuam pelo protocolo antigo (TCP 8899), que segue
+respondendo com o "Somente LAN" ligado. A Creator 5 (firmware 2.0.0) não tem a 8899: sem ``tcp_port``,
+o número de série vem da descoberta UDP (porta 48899) e só a API é usada. Este módulo não depende de
+FastAPI nem de banco.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 
 import httpx
@@ -26,10 +29,16 @@ from app.printer.base import (
     PrinterError,
     PrinterInfo,
     PrinterStatus,
+    Refused,
 )
 from app.printer.flashforge import DEFAULT_PORT, FlashforgeClient
 
 DEFAULT_HTTP_PORT = 8898
+DISCOVERY_PORT = 48899
+# Resposta da descoberta (Creator 5, 280 bytes): nome em 0..131, porta TCP em 0x84, VID 0x2B71 e PID em
+# 0x86/0x88, porta da API em 0x90 e número de série em 0x92..0xB1, texto terminado em zero.
+_DISCOVERY_NAME = slice(0, 132)
+_DISCOVERY_SERIAL = slice(0x92, 0xB2)
 
 STATES = {
     "ready": READY,
@@ -57,11 +66,72 @@ ERRORS = {
 
 
 def _num(d: dict, key: str) -> float | None:
-    v = d.get(key)
+    return _float(d.get(key))
+
+
+def _float(v) -> float | None:
     try:
         return float(v) if v is not None and v != "" else None
     except (TypeError, ValueError):
         return None
+
+
+def parse_discovery(data: bytes) -> tuple[str, str]:
+    """Nome e número de série da resposta UDP da descoberta."""
+    def text(part: bytes) -> str:
+        return part.split(b"\0", 1)[0].decode("ascii", "replace").strip()
+    if len(data) < _DISCOVERY_SERIAL.stop:
+        raise PrinterError("a descoberta da impressora respondeu algo inesperado")
+    return text(data[_DISCOVERY_NAME]), text(data[_DISCOVERY_SERIAL])
+
+
+class _Discovery(asyncio.DatagramProtocol):
+    def __init__(self, answer: asyncio.Future):
+        self.answer = answer
+
+    def datagram_received(self, data: bytes, addr) -> None:
+        if not self.answer.done():
+            self.answer.set_result(data)
+
+    def error_received(self, exc: Exception) -> None:
+        if not self.answer.done():
+            self.answer.set_exception(exc)
+
+
+async def discover(host: str, port: int = DISCOVERY_PORT, timeout: float = 3.0) -> tuple[str, str]:
+    """Pergunta nome e número de série pela descoberta UDP (qualquer pacote serve; mandamos 2 vezes)."""
+    loop = asyncio.get_running_loop()
+    answer: asyncio.Future = loop.create_future()
+    try:
+        transport, _ = await loop.create_datagram_endpoint(lambda: _Discovery(answer), remote_addr=(host, port))
+    except OSError as e:
+        raise PrinterError(f"sem conexão com {host} ({e})") from e
+    try:
+        for _ in range(2):
+            transport.sendto(b"vigia")
+            try:
+                return parse_discovery(await asyncio.wait_for(asyncio.shield(answer), timeout / 2))
+            except TimeoutError:
+                continue
+            except OSError as e:
+                raise PrinterError(f"sem conexão com {host} ({e})") from e
+        raise PrinterError(f"a impressora em {host} não respondeu à descoberta (UDP {port})")
+    finally:
+        transport.close()
+
+
+def _active_nozzle(detail: dict) -> tuple[float | None, float | None] | None:
+    """Várias cabeças (Creator 5): temperatura da que está em uso, ou a mais quente pedida."""
+    temps, targets = detail.get("nozzleTemps"), detail.get("nozzleTargetTemps")
+    if not isinstance(temps, list) or not temps:
+        return None
+    targets = targets if isinstance(targets, list) and len(targets) == len(temps) else [None] * len(temps)
+    slot = (detail.get("matlStationInfo") or {}).get("currentSlot")
+    if isinstance(slot, int) and 1 <= slot <= len(temps):
+        i = slot - 1
+    else:
+        i = max(range(len(temps)), key=lambda k: _float(targets[k]) or 0)
+    return _float(temps[i]), _float(targets[i])
 
 
 def parse_detail(detail: dict) -> PrinterStatus:
@@ -78,9 +148,13 @@ def parse_detail(detail: dict) -> PrinterStatus:
     total = int(_num(detail, "targetPrintLayer") or 0)
     if total > 0:
         st.layer, st.layer_total = int(_num(detail, "printLayer") or 0), total
-    # Bico: a AD5X tem um só; o firmware pode chamá-lo de direito ou esquerdo.
-    side = "right" if (_num(detail, "rightTemp") or _num(detail, "rightTargetTemp")) else "left"
-    st.nozzle, st.nozzle_target = _num(detail, f"{side}Temp"), _num(detail, f"{side}TargetTemp")
+    # Bico: a AD5X tem um só; o firmware pode chamá-lo de direito ou esquerdo. A Creator 5 manda as
+    # 4 cabeças em nozzleTemps (left/right são só a primeira).
+    nozzle = _active_nozzle(detail)
+    if nozzle is None:
+        side = "right" if (_num(detail, "rightTemp") or _num(detail, "rightTargetTemp")) else "left"
+        nozzle = _num(detail, f"{side}Temp"), _num(detail, f"{side}TargetTemp")
+    st.nozzle, st.nozzle_target = nozzle
     st.bed, st.bed_target = _num(detail, "platTemp"), _num(detail, "platTargetTemp")
     if detail.get("lightStatus") in ("open", "close"):
         st.led = detail["lightStatus"] == "open"
@@ -98,13 +172,15 @@ def parse_detail(detail: dict) -> PrinterStatus:
 
 class FlashforgeHttpClient(Driver):
     def __init__(self, host: str, check_code: str, serial: str = "", http_port: int = DEFAULT_HTTP_PORT,
-                 tcp_port: int = DEFAULT_PORT, timeout: float = 5.0,
-                 transport: httpx.AsyncBaseTransport | None = None):
+                 tcp_port: int | None = DEFAULT_PORT, timeout: float = 5.0,
+                 transport: httpx.AsyncBaseTransport | None = None, discovery_port: int | None = None):
         self.host = host
         self.http_port = http_port
         self.serial = serial
         self._code = check_code
-        self.tcp = FlashforgeClient(host, tcp_port, timeout)
+        self.discovery_port = discovery_port or DISCOVERY_PORT
+        # Sem tcp_port (Creator 5): só a API e a descoberta UDP.
+        self.tcp = FlashforgeClient(host, tcp_port, timeout) if tcp_port else None
         self._http = httpx.AsyncClient(timeout=timeout, transport=transport)
 
     def __repr__(self) -> str:  # nunca mostrar o código
@@ -112,7 +188,10 @@ class FlashforgeHttpClient(Driver):
 
     async def _serial(self) -> str:
         if not self.serial:
-            self.serial = (await self.tcp.info()).serial
+            if self.tcp:
+                self.serial = (await self.tcp.info()).serial
+            else:
+                self.serial = (await discover(self.host, self.discovery_port))[1]
             if not self.serial:
                 raise PrinterError("a impressora não informou o número de série")
         return self.serial
@@ -147,6 +226,8 @@ class FlashforgeHttpClient(Driver):
 
     async def info(self) -> PrinterInfo:
         try:
+            if not self.tcp:
+                raise PrinterError("sem TCP 8899")
             info = await self.tcp.info()
         except PrinterError:
             d = (await self._post("detail")).get("detail") or {}
@@ -179,8 +260,10 @@ class FlashforgeHttpClient(Driver):
             await self._control("printerCtl_cmd", coolingFan=int(round(value)))
         elif kind == "z":
             await self._control("printerCtl_cmd", zAxisCompensation=round(float(value), 3))
-        else:
+        elif self.tcp:
             await self.tcp.adjust(kind, value)   # temperaturas: pelo 8899, como antes
+        else:
+            raise Refused("esta impressora não aceita esse ajuste pela API")
 
     async def close(self) -> None:
         await self._http.aclose()

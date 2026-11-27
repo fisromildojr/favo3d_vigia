@@ -91,7 +91,7 @@ use 1280×720.
 |---|---|---|
 | Flashforge AD5X (firmware 3.1.8) | Rede, TCP 8899 ou API 8898 (Somente LAN) | Testada: status, luz. Pausar/retomar/cancelar testados só com ela parada. Modo Somente LAN ainda não testado na máquina |
 | Flashforge Adventurer 5M / 5M Pro | Rede, TCP 8899 | Mesmo protocolo; não testada |
-| Flashforge Creator 5 | Rede, TCP 8899 | Mesmo protocolo; não testada. Com 4 cabeças, o painel mostra a temperatura do T0 |
+| Flashforge Creator 5 (firmware 2.0.0) | Rede, só API 8898 (Somente LAN obrigatório) | Testada: estado, progresso, camada, temperaturas (da cabeça em uso) e tempo restante. Pausar/retomar/cancelar e ajustes ainda não testados; temperatura não se ajusta pelo Vigia |
 | Creality Ender 3 V3 SE (firmware Creality 1.0.9) | USB, 115200 baud | Testada: status, temperaturas, pausar, retomar e cancelar |
 | Klipper com Moonraker (Voron, Ender/Sovol/Anycubic com Klipper, Mainsail, Fluidd) | Rede, HTTP 7125 | Testada com um Moonraker simulado; falta uma impressora real |
 | Bambu Lab A1 e A1 mini | Rede, MQTT 8883 + câmera 6000 | Testada com uma A1 simulada; falta uma impressora real |
@@ -105,6 +105,10 @@ Rede) e também no Vigia (Configurações › impressora), com o código de aces
 o Vigia passa a usar a API HTTP dela (porta 8898). Ganha o tempo restante calculado pela impressora e
 os ajustes de velocidade, ventoinha e Z durante a impressão. O app e a nuvem da Flashforge deixam de
 acessar a impressora; o Orca continua funcionando (com o mesmo código).
+
+**Creator 5:** ela não tem a porta 8899, então o Somente LAN é obrigatório: ligue na tela da
+impressora e informe o IP e o código de acesso. O número de série vem sozinho (descoberta UDP 48899).
+A câmera dela entra como câmera IP: `http://<ip-da-impressora>:8080/?action=stream`.
 
 **Klipper (Moonraker):** escolha "Klipper (Moonraker)" e informe o mesmo endereço que você abre no
 navegador para ver o Mainsail ou o Fluidd (IP ou nome, como `mainsailos.local`), com a porta 7125. O

@@ -23,7 +23,8 @@ explicitamente no `design.md`, com o motivo, e atualizar este arquivo.
 - Variáveis de ambiente só **pré-preenchem** o primeiro uso; depois vale o que está no volume.
 - **Nada de serviço externo obrigatório.** O Telegram é opcional; a IA roda local.
 - Cada impressora é controlada por um **driver** em `app/printer/` (`flashforge`: TCP 8899, ou a
-  API HTTP 8898 quando o usuário liga o modo Somente LAN e informa o código; `marlin`: USB serial;
+  API HTTP 8898 quando o usuário liga o modo Somente LAN e informa o código, obrigatório na Creator 5,
+  que só tem a API; `marlin`: USB serial;
   `moonraker`: Klipper pela API HTTP do Moonraker, porta 7125; `bambu`: Bambu Lab pelo MQTT local 8883,
   com Modo Somente LAN + Desenvolvedor para comandos), sem root nem firmware modificado. Esses módulos não dependem de FastAPI nem
   de banco. Modelos novos entram como **perfil** em `app/printer/profiles.json`.

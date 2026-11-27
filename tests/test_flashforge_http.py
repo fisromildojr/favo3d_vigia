@@ -5,10 +5,10 @@ import pytest
 
 from app.config import ConfigStore, PrinterConfig
 from app.printer import base
-from app.printer.flashforge_http import FlashforgeHttpClient, parse_detail
+from app.printer.flashforge_http import FlashforgeHttpClient, discover, parse_detail, parse_discovery
 from app.services.events import EventLog
 from app.services.monitor import PrinterMonitor, make_driver
-from tests.fake_printer import FakePrinter
+from tests.fake_printer import CAPTURES, FakePrinter
 
 
 # ---- leitura do /detail -------------------------------------------------------------------
@@ -154,3 +154,69 @@ async def test_without_lan_mode_no_extra_adjustments(fake, tmp_path):
     assert mon.eta_snapshot()["source"] == "vigia"
     assert not any(c["path"] == "/detail" for c in fake.http_calls)
     await mon.close_driver()
+
+
+# ---- Creator 5: só a API, descoberta UDP e 4 cabeças ----------------------------------------
+def test_parse_creator5_detail_shows_the_head_in_use():
+    real = json.loads((CAPTURES / "creator5_api.json").read_text("utf-8"))["detail"]["detail"]
+    st = parse_detail(real)   # cabeças 1-3 a 119/120, a 4 (currentSlot) a 220/220
+    assert st.state == base.PRINTING and st.layer_total == 240 and st.remaining == 3295
+    assert (st.nozzle, st.nozzle_target, st.bed, st.bed_target) == (220, 220, 64, 65)
+    no_slot = {**real, "matlStationInfo": {}}
+    assert parse_detail(no_slot).nozzle_target == 220   # sem a cabeça em uso: a mais quente pedida
+
+
+def test_parse_creator5_discovery():
+    assert parse_discovery((CAPTURES / "creator5_discovery.bin").read_bytes()) == ("Creator 5", "SNFAKEC500001")
+    with pytest.raises(base.PrinterError):
+        parse_discovery(b"curto")
+
+
+@pytest.fixture
+async def c5():
+    printer = FakePrinter(creator5=True)
+    await printer.start()
+    yield printer
+    await printer.stop()
+
+
+async def test_creator5_driver_without_tcp(c5):
+    assert await discover("127.0.0.1", c5.discovery_port) == ("Creator 5", "SNFAKEC500001")
+    drv = FlashforgeHttpClient("127.0.0.1", "12345", "", c5.http_port, None, discovery_port=c5.discovery_port)
+    try:
+        assert await drv.check() == "SNFAKEC500001"
+        info = await drv.info()
+        assert (info.name, info.firmware, info.serial) == ("Creator 5", "2.0.0", "SNFAKEC500001")
+        c5.active_head = 2
+        c5.start_print("Benchy.3mf", layers=240)
+        st = await drv.status()
+        assert st.state == base.PRINTING and (st.nozzle, st.nozzle_target) == (220, 220)
+        await drv.pause()
+        assert (await drv.status()).state == base.PAUSED
+        await drv.adjust("speed", 120)
+        assert c5.speed == 120
+        with pytest.raises(base.Refused):
+            await drv.adjust("nozzle", 215)                 # sem o 8899, temperatura não
+        assert c5.discovery_requests == 2                  # o discover() acima e um só do driver
+    finally:
+        await drv.close()
+
+
+async def test_discovery_without_answer():
+    import asyncio
+    silent, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+        asyncio.DatagramProtocol, local_addr=("127.0.0.1", 0))   # recebe e não responde
+    try:
+        port = silent.get_extra_info("sockname")[1]
+        with pytest.raises(base.PrinterError, match="não respondeu à descoberta"):
+            await discover("127.0.0.1", port, timeout=0.4)
+    finally:
+        silent.close()
+
+
+def test_make_driver_for_creator5_skips_tcp():
+    cfg = PrinterConfig(profile="flashforge-creator-5", host="1.2.3.4", lan_mode=True, check_code="1",
+                        serial_number="SN1")
+    drv = make_driver(cfg)
+    assert isinstance(drv, FlashforgeHttpClient) and drv.tcp is None
+    assert cfg.connection_label() == "1.2.3.4:8898"

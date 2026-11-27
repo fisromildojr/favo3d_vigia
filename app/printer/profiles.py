@@ -52,6 +52,11 @@ def lan_api(profile_id: str) -> bool:
     return "lan_api" in (get(profile_id) or {})
 
 
+def lan_required(profile_id: str) -> bool:
+    """O modelo só tem a API HTTP (sem o TCP 8899): o modo Somente LAN fica sempre ligado."""
+    return bool(((get(profile_id) or {}).get("lan_api") or {}).get("required"))
+
+
 def lan_adjust(profile_id: str) -> dict[str, dict]:
     """Ajustes extras quando o modo Somente LAN está ligado."""
     extra = ((get(profile_id) or {}).get("lan_api") or {}).get("adjust") or {}
@@ -90,6 +95,7 @@ def public(lang: str) -> list[dict]:
             "capabilities": capabilities(p["id"]),
             "usb_ids": p.get("usb_ids", []),
             "lan_api": "lan_api" in p,
+            "lan_required": lan_required(p["id"]),
             "hint": _text(p.get("hint", ""), lang),
         }
         for p in _load().values()

@@ -854,6 +854,10 @@
       for (const fs of $$('[data-driver]', f)) fs.hidden = !fs.dataset.driver.split(' ').includes(prof.driver);
       $('#pr-profile-hint').textContent = prof.hint || '';
       $('#pr-lan').hidden = !(prof.driver === 'flashforge' && prof.lan_api);
+      const lanBox = val(f, 'lan_mode');
+      if (prof.lan_required) lanBox.checked = true;           // Creator 5: só tem a API
+      else if (lanBox.disabled) lanBox.checked = false;       // saiu de um modelo que exigia
+      lanBox.disabled = !!prof.lan_required;
       updateLanUI();
       const klipper = prof.driver === 'moonraker';
       const bambu = prof.driver === 'bambu';
@@ -902,7 +906,8 @@
       val(f, 'profile').value = prof.id;
       val(f, 'name').value = p ? p.name : '';
       val(f, 'host').value = p ? p.host : '';
-      val(f, 'port').value = p ? p.port : (prof.defaults.port || 8899);
+      // Modelo só com a API (Creator 5): o campo Porta é o da API (8898).
+      val(f, 'port').value = p ? (prof.lan_required ? p.http_port : p.port) : (prof.defaults.port || 8899);
       val(f, 'baudrate').value = String(p ? p.baudrate : (prof.defaults.baudrate || 115200));
       val(f, 'poll_seconds').value = p ? p.poll_seconds : 5;
       val(f, 'lan_mode').checked = !!(p && p.lan_mode);
@@ -930,17 +935,19 @@
 
     function printerBody() {
       const f = forms.impressora;
+      const apiOnly = !!currentProfile().lan_required;
+      const port = Number(val(f, 'port').value);
       return {
         profile: val(f, 'profile').value,
         name: val(f, 'name').value.trim(),
         host: val(f, 'host').value.trim(),
-        port: Number(val(f, 'port').value) || 8899,
+        port: (!apiOnly && port) || 8899,
         serial_port: selectedSerial(),
         baudrate: Number(val(f, 'baudrate').value) || 115200,
         poll_seconds: Number(val(f, 'poll_seconds').value) || 5,
         lan_mode: !$('#pr-lan').hidden && val(f, 'lan_mode').checked,
         check_code: val(f, 'check_code').value.trim() || null,
-        http_port: Number(f.dataset.httpPort) || 8898,
+        http_port: (apiOnly ? port : Number(f.dataset.httpPort)) || 8898,
         api_key: currentProfile().driver === 'moonraker' ? (val(f, 'api_key').value.trim() || null) : null,
         serial_number: currentProfile().driver === 'bambu' ? val(f, 'serial_number').value.trim().toUpperCase() : '',
         access_code: currentProfile().driver === 'bambu' ? (val(f, 'access_code').value.trim() || null) : null,
@@ -996,7 +1003,7 @@
       } catch (e) {
         box.className = 'test-result err';
         box.textContent = tr('msg.error', { error: e.message });
-        if (currentProfile().driver === 'flashforge' && body.port !== 8899) {
+        if (currentProfile().driver === 'flashforge' && !currentProfile().lan_required && body.port !== 8899) {
           box.textContent += ' ' + tr('pr.port_hint', { port: body.port });
         }
         return false;

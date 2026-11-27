@@ -210,7 +210,8 @@ def _api_key(body: PrinterIn, saved: PrinterConfig | None) -> str:
 
 def _lan_fields(body: PrinterIn, data: dict, saved: PrinterConfig | None) -> None:
     """Modo Somente LAN: exige o código; vazio mantém o salvo; desligar apaga."""
-    lan = body.lan_mode and profiles.driver_of(body.profile) == "flashforge" and profiles.lan_api(body.profile)
+    required = profiles.lan_required(body.profile)   # Creator 5: só a API, modo sempre ligado
+    lan = (body.lan_mode or required) and profiles.driver_of(body.profile) == "flashforge" and profiles.lan_api(body.profile)
     data["lan_mode"] = bool(lan)
     if not lan:
         data.update(check_code="", serial_number="")
@@ -233,7 +234,8 @@ async def _verify_lan(data: dict, saved: PrinterConfig | None) -> None:
     candidate = PrinterConfig(**{k: v for k, v in data.items() if k in PrinterConfig.model_fields})
     if saved and saved.lan_mode and saved.serial_number and saved.connection_key() == candidate.connection_key():
         return
-    driver = FlashforgeHttpClient(candidate.host, candidate.check_code, "", candidate.http_port, candidate.port)
+    tcp_port = None if profiles.lan_required(candidate.profile) else candidate.port
+    driver = FlashforgeHttpClient(candidate.host, candidate.check_code, "", candidate.http_port, tcp_port)
     try:
         data["serial_number"] = await driver.check()
     except base.PrinterError as e:

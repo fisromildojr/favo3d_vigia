@@ -2,9 +2,12 @@
 
 ## Não lançado
 
-- **Flashforge Creator 5**: novo modelo nas Configurações, pela rede (TCP 8899, o mesmo protocolo da
-  AD5X e da Adventurer 5M), com luz, camada e ajuste de bico (até 320 °C) e mesa (até 110 °C). Ainda não
-  testada na máquina; com as 4 cabeças, a temperatura do bico é a do T0.
+- **Flashforge Creator 5** (spec `13_creator_5`): novo modelo nas Configurações. Ela não tem o TCP 8899,
+  então usa só a API 8898 com o modo Somente LAN obrigatório (código de acesso da tela); o número de
+  série vem da descoberta UDP 48899. Estado, progresso, camada, temperatura da cabeça em uso (das 4),
+  mesa, tempo restante, luz, pausar/retomar/cancelar e ajustes de velocidade, ventoinha e Z; bico e
+  mesa não se ajustam pelo Vigia por enquanto. Leitura testada na máquina (firmware 2.0.0). Impressora
+  falsa: `python -m tests.fake_printer --creator5`.
 - **Bambu Lab A1 e A1 mini** (spec `12_bambu`): pela rede local (MQTT 8883 com número de série e código
   de acesso, que nunca volta pela API), com estado, progresso, camada, temperaturas e tempo restante da
   impressora. Com o Modo Somente LAN + Modo Desenvolvedor: pausar, retomar, cancelar e ajustar bico,

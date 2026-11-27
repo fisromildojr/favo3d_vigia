@@ -153,7 +153,7 @@ def test_profiles_and_serial_ports(client):
     assert "cartão SD" in ender["hint"]
     c5 = next(p for p in profiles if p["id"] == "flashforge-creator-5")
     assert c5["name"] == "Flashforge Creator 5" and c5["driver"] == "flashforge"
-    assert c5["defaults"]["port"] == 8899 and not c5["lan_api"]
+    assert c5["defaults"]["port"] == 8898 and c5["lan_api"] and c5["lan_required"]
     assert isinstance(client.get("/api/portas-seriais").json(), list)
 
 
@@ -412,6 +412,45 @@ def test_lan_mode_requires_and_checks_the_code(client, printer):
     r = client.put(f"/api/impressoras/{pid}", json={**base, "lan_mode": False})
     assert not r.json()["printers"][0]["check_code_set"]
     assert json.loads((client.data_dir / "config.json").read_text())["printers"][0]["check_code"] == ""
+
+
+@pytest.fixture
+def creator5(monkeypatch):
+    from app.printer import flashforge_http
+    fake = FakePrinter(creator5=True)
+    fake.start_in_thread()
+    monkeypatch.setattr(flashforge_http, "DISCOVERY_PORT", fake.discovery_port)
+    yield fake
+    fake.stop_thread()
+
+
+def test_creator5_only_through_the_api(client, creator5):
+    base = {"profile": "flashforge-creator-5", "host": "127.0.0.1", "port": 8899,
+            "http_port": creator5.http_port}
+    # o modo Somente LAN é obrigatório, mesmo com lan_mode desligado no pedido
+    r = client.post("/api/impressoras/testar", json=base)
+    assert r.status_code == 400 and "código de acesso" in r.json()["detail"]
+    r = client.post("/api/impressoras/testar", json={**base, "check_code": "12345"})
+    assert r.status_code == 200, r.text
+    assert r.json()["info"]["name"] == "Creator 5" and r.json()["info"]["firmware"] == "2.0.0"
+    r = client.post("/api/impressoras", json={**base, "check_code": "00000"})
+    assert r.status_code == 400 and "recusou o código" in r.json()["detail"]
+
+    pid = add(client, **base, check_code="12345")
+    saved = client.get("/api/config").json()["printers"][0]
+    assert saved["lan_mode"] and saved["serial_number"] == "SNFAKEC500001"   # veio da descoberta UDP
+    assert "12345" not in client.get("/api/config").text
+
+    creator5.active_head = 3
+    creator5.start_print("Benchy.3mf")
+    mon = client.app.state.svc.fleet.get(pid)
+    client.portal.call(mon.poll_once)
+    snap = client.get("/api/estado").json()["printers"][0]
+    assert snap["online"] and snap["connection"] == f"127.0.0.1:{creator5.http_port}"
+    assert snap["status"]["nozzle"] == 220 and snap["status"]["state"] == "printing"
+    assert set(snap["adjust"]) == {"speed", "fan", "z"}   # temperatura ainda não pela API
+    r = client.post(f"/api/impressoras/{pid}/ajustar", json={"kind": "nozzle", "value": 210})
+    assert r.status_code == 409 and "não aceita" in r.json()["detail"]
 
 
 def test_lan_mode_ignored_for_models_without_api(client, marlin):

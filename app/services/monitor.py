@@ -67,7 +67,8 @@ def make_driver(cfg: PrinterConfig) -> base.Driver:
     if cfg.driver == "bambu":
         return BambuClient(cfg.host, cfg.serial_number, cfg.access_code, cfg.mqtt_port)
     if cfg.lan_mode and cfg.check_code:
-        return FlashforgeHttpClient(cfg.host, cfg.check_code, cfg.serial_number, cfg.http_port, cfg.port)
+        tcp_port = None if profiles.lan_required(cfg.profile) else cfg.port
+        return FlashforgeHttpClient(cfg.host, cfg.check_code, cfg.serial_number, cfg.http_port, tcp_port)
     return FlashforgeClient(cfg.host, cfg.port)
 
 

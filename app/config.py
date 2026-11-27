@@ -116,6 +116,8 @@ class PrinterConfig(BaseModel):
             return self.serial_port
         if self.driver == "bambu":
             return self.host
+        if self.driver == "flashforge" and profiles.lan_required(self.profile):
+            return f"{self.host}:{self.http_port}" if self.host else ""
         return f"{self.host}:{self.port}" if self.host else ""
 
 
